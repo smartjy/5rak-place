@@ -143,7 +143,7 @@ li em{font-style:normal;color:var(--flame)}
   <div class="main">
     <section class="stage">
       <div class="hud">
-        <div><b id="lvl">1층</b> / 5층</div>
+        <div><b id="lvl">1층</b> / 4층</div>
         <div class="oil" title="손전등 기름">
           <span aria-hidden="true">🔦</span>
           <div class="bar"><div class="fill" id="oilFill"></div></div>
@@ -253,19 +253,21 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 층이 올라갈수록 미로가 넓어지고, 곧은 길이 줄고(straight), 막다른 길이 늘어남(braid가 작을수록)
 const LEVELS=[
-  {w:12,h:8, rooms:3,exits:3,boxes:6, straight:.70,braid:.75},
-  {w:13,h:9, rooms:3,exits:3,boxes:7, straight:.60,braid:.58},
-  {w:15,h:10,rooms:3,exits:4,boxes:8, straight:.48,braid:.40},
-  {w:16,h:11,rooms:2,exits:4,boxes:9, straight:.36,braid:.24},
-  {w:18,h:12,rooms:2,exits:1,boxes:10,straight:.25,braid:.10}];   // 5층(마지막): 탈출구는 엘리베이터 하나뿐
+  {w:11,h:8, rooms:3,exits:4,boxes:7, straight:.75,braid:.90},   // 쉽게: 막다른 길이 적고(braid↑) 길이 곧음(straight↑)
+  {w:12,h:8, rooms:3,exits:4,boxes:8, straight:.68,braid:.80},
+  {w:13,h:9, rooms:3,exits:4,boxes:9, straight:.60,braid:.68},
+  {w:14,h:10,rooms:3,exits:1,boxes:10,straight:.52,braid:.55}];   // 4층(마지막): 탈출구는 엘리베이터 하나뿐, 열쇠 대신 레버
 let leverAt=null;   // 5층: 당긴 레버 자리 (당긴 모양으로 계속 그림)
 const isLift=()=>!tutorialMode&&!endingMode&&lvl===LEVELS.length-1;
-const RAGE=2, RAGE_SPEED=2;
+const RAGE=2, RAGE_SPEED=1.7;
 const LURCH=0.4;
-// 엔딩: 5층에서 엘리베이터를 타면 바깥 숲길 → 중간쯤 빨간 괴물이 나타나 빠르게 덮침 → 엔딩
+// 엔딩: 마지막 층에서 엘리베이터를 타면 바깥 숲길 → 중간쯤 빨간 괴물이 나타나 빠르게 덮침 → 엔딩
 // 바깥 추격전: 엘리베이터에서 나오면 괴물이 따라 올라와 쫓아옴 → 숲길 끝 철문까지 도망치면 탈출
-const END_LEN=62, CHASE_START=4, CHASE_V0=6.8, CHASE_ACC=.35, CHASE_MAX=9.0;
-let chaseT=0,chaseMsgT=0;
+const CHASE_START=4, CHASE_V0=7.8, CHASE_ACC=.25, CHASE_MAX=9.8, CHASE_DELAY=1.6, CHASE_BGM='A', CHASE_INST='synth';   // CHASE_INST: J·K·L 곡의 악기 (synth·orch·piano·guitar·chip)
+//   // CHASE_BGM: 추격전 음악(A 심장 질주 · B 신스 추격 · C 현악 공포 · D 째깍째깍)
+const GRAB_T=6, GRAB_N=3;   // 절벽 앞에서 붙잡히면: 좌우로 움직이는 표시가 초록 칸에 있을 때 스페이스바 → 6초 안에 3번 맞추면 풀려남
+let gPos=0,gDir=1,gSpd=.9,gZone=.5,gW=.1,gFlash=0,gOk=0;
+let orb={x:1,y:9},guide=[],chaseT=0,chaseMsgT=0,chaseMsg='',chasm=null,lanterns=[],xsigns=[],gateX=0,grabX=0,grabbed=false,grabT=0,grabN=0,fallT=-1,bgm=null;
 let endingMode=false,goEnding=false;
 let tutorialMode=false,tutStep=0;
 let mouseAim=false;   // 마우스가 게임 화면 위에서 움직인 적 있는지
@@ -277,9 +279,9 @@ const TUT_KEY='lantern-maze-tut';
 function tutSeen(){try{return localStorage.getItem(TUT_KEY)==='1'}catch(e){return false}}
 function markTut(){try{localStorage.setItem(TUT_KEY,'1')}catch(e){}}   // 걸음 시간 중 실제로 움직이는 비율
 const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};   // 기절에서 깨어나면 2초 동안 빨개지고 속도 2
-const drainRate=()=>cfg.drain+0.3*lvl;     // 층마다 기름 닳는 속도 +0.3
-const monSpeed=()=>cfg.mspeed+0.3*lvl;     // 층마다 괴물 속도 +0.3
-const cfg={drain:6,mspeed:1.5,bottles:7};
+const drainRate=()=>cfg.drain+0.2*lvl;     // 층마다 기름 닳는 속도 +0.2
+const monSpeed=()=>cfg.mspeed+0.2*lvl;     // 층마다 괴물 속도 +0.2
+const cfg={drain:4.5,mspeed:1.2,bottles:9};
 const SOUND_R=12;   // 괴물 소리가 들리는 거리(칸)
 const DANGER_R=6;   // 손전등이 빨갛게 변하는 괴물 거리(칸)
 let seen=[],MS=4,revealT=0,zoom=1;
@@ -415,18 +417,41 @@ tutEl.addEventListener('pointerdown',e=>e.stopPropagation());   // 안내창을 
 function buildCorridor(){
   tutorialMode=false;
   endingMode=true;goEnding=false;floorT=0;
-  rows=11;cols=END_LEN;grid=Array.from({length:rows},(_,y)=>Array.from({length:cols},(_,x)=>(y>=4&&y<=6&&x>0&&x<cols-1)?0:1));   // 가운데 3칸 숲길, 위아래는 나무
+  const CY=9,UP=5,DN=13,L=14,GAP=7;   // 길은 2칸 폭. 갈림길에서 위(UP)·아래(DN)로 나뉨
+  const forks=3,len=1+8+forks*(L+GAP)+18+4;
+  rows=21;cols=len;grid=Array.from({length:rows},()=>Array(cols).fill(1));
+  chasm=Array.from({length:rows},()=>Array(cols).fill(false));lanterns=[];xsigns=[];
+  const carve=(x,y)=>{if(grid[y]&&x>=0&&x<cols)grid[y][x]=0};
+  const road=(x0,x1,y)=>{for(let x=x0;x<=x1;x++){carve(x,y);carve(x,y+1)}};
+  const vert=(x,y0,y1)=>{for(let y=Math.min(y0,y1);y<=Math.max(y0,y1)+1;y++){carve(x,y);carve(x+1,y)}};
+  let x=1;road(1,8,CY);x=8;
+  for(let f=0;f<forks;f++){
+    vert(x+1,UP,DN);                                   // 갈림길: 위·아래로 갈라지는 세로길
+    const good=Math.random()<.5?UP:DN,bad=good===UP?DN:UP;
+    road(x+1,x+L,good);vert(x+L-1,good,CY);            // 맞는 길: 끝에서 다시 가운데로 돌아옴
+    road(x+1,x+L-4,bad);                               // 틀린 길: 막다른 낭떠러지
+    for(let yy=bad;yy<=bad+1;yy++)for(let k=x+L-3;k<=x+L-1;k++)chasm[yy][k]=true;
+    x=x+L;road(x,x+GAP,CY);x+=GAP;
+  }
+  road(x,x+18,CY);                                     // 마지막: 절벽 옆 길
+  for(let k=x+4;k<cols;k++)for(let yy=CY+2;yy<rows;yy++)chasm[yy][k]=true;   // 길 아래쪽이 낭떠러지
+  gateX=x+19;grabX=gateX-5;
+  for(let yy=0;yy<rows;yy++)for(let k=gateX+1;k<cols;k++)if(yy!==CY&&yy!==CY+1)chasm[yy][k]=true;   // 철문 너머: 절벽 위 흔들다리
   full.width=fog.width=world.width=cols*T; full.height=fog.height=world.height=rows*T;
   seen=Array.from({length:rows},()=>Array(cols).fill(false));
-  MS=Math.max(3,Math.floor(170/cols));mini.width=cols*MS;mini.height=rows*MS;
-  {let open=5;for(let x=9;x<cols-5;x+=4+rnd(2)){const lanes=[4,5,6].filter(y=>y!==open);const keep=Math.random()<.35?lanes[rnd(2)]:-1;   // 가끔은 한 줄만 막음
-     for(const y of lanes)if(y!==keep)grid[y][x]=1;open=[4,5,6].filter(y=>!grid[y][x])[rnd([4,5,6].filter(y=>!grid[y][x]).length)]}}
-  floor=[];for(let y=4;y<=6;y++)for(let x=1;x<cols-1;x++)if(!grid[y][x])floor.push([x,y]);
-  player={x:1,y:5,rx:1,ry:5,a:0,ra:0};chaseT=0;chaseMsgT=0;
+  MS=Math.max(2,Math.floor(170/cols));mini.width=cols*MS;mini.height=rows*MS;
+  floor=[];for(let y=0;y<rows;y++)for(let k=0;k<cols;k++)if(!grid[y][k])floor.push([k,y]);
+  // 맞는 길: 출발점에서 철문까지 가장 짧은 길 (이 칸들만 연한 불빛이 남)
+  guide=[];{const d=bfs(gateX-1,CY);let px=1,py=CY;guide.push([px,py]);
+    for(let n=0;n<500&&d[py][px]>0;n++){for(const [dx,dy] of DIRS){const nx=px+dx,ny=py+dy;if(d[ny]&&d[ny][nx]>=0&&d[ny][nx]<d[py][px]){px=nx;py=ny;break}}guide.push([px,py])}}
+  orb={x:guide[Math.min(5,guide.length-1)][0],y:guide[Math.min(5,guide.length-1)][1]};
+  player={x:1,y:CY,rx:1,ry:CY,a:0,ra:0};chaseT=0;chaseMsgT=0;chaseMsg='';grabbed=false;grabT=0;grabN=0;fallT=-1;
+  if(bgm){bgm.stop(.1)}
   doors=[];boxes=[];bottles=[];keyPos=null;
   oil=100;hasKey=false;leverAt=null;monster=null;lightOn=true;lockT=0;hideT=0;boxCd=0;inside=false;opening=0;boxRolled=false;wasLit=true;
   drawWorld();reveal();updateHud();renderTut();
 }
+function gateDist(){const d=bfs(gateX-1,9);const v=d[player.y]&&d[player.y][player.x];return v>=0?v:0}   // 철문까지 길을 따라 남은 칸 수 (1칸 = 1m)
 let snap=null;   // 이 층을 처음 만들었을 때의 미로·물건 위치 (잡혀서 다시 할 때 그대로 씀)
 function buildLevel(same){
   same=same&&snap&&snap.lvl===lvl;
@@ -488,26 +513,29 @@ function drawWorld(){
   }
 }
 
-// 바깥: 풀밭 + 흙길 + 나무, 왼쪽 끝엔 타고 온 엘리베이터 집, 오른쪽 끝엔 철문
+// 바깥: 풀밭 + 2칸 흙길 + 나무, 낭떠러지, 등불(맞는 길)과 빨간 X 표지판(틀린 길), 끝에는 절벽 옆 철문
 function drawOutdoor(){
   wx.fillStyle='#0a130e';wx.fillRect(0,0,world.width,world.height);
+  const isPath=(x,y)=>grid[y]&&grid[y][x]===0;
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const px=x*T,py=y*T,h=hash(x*31+y*17);
-    if(!grid[y][x]){   // 흙길
+    if(chasm[y][x]){   // 낭떠러지: 위쪽 가장자리는 바위, 아래는 깊은 어둠
+      const g=wx.createLinearGradient(0,py,0,py+T);g.addColorStop(0,'#05070c');g.addColorStop(1,'#020305');wx.fillStyle=g;wx.fillRect(px,py,T,T);
+      if(y>0&&!chasm[y-1][x]){wx.fillStyle='#3a3530';wx.fillRect(px,py,T,6);wx.fillStyle='#24201c';for(let k=0;k<4;k++)wx.fillRect(px+k*8+hash(h+k)*4,py+6,5,3+hash(h*3+k)*5)}
+      if(hash(x*7+y*3)<.04){wx.fillStyle='rgba(180,190,220,.25)';wx.fillRect(px+h*28,py+16,1,1)}
+      continue;
+    }
+    if(isPath(x,y)){   // 흙길
       wx.fillStyle=h<.5?'#2b2318':'#2e2619';wx.fillRect(px,py,T,T);
       wx.fillStyle='#3b3122';for(let k=0;k<3;k++)wx.fillRect(px+hash(h*9+k)*28+2,py+hash(h*5+k*2)*28+2,2,2);
-      if(y===4||y===6){wx.fillStyle='#14251a';for(let k=0;k<6;k++)wx.fillRect(px+k*5+2,y===4?py:py+T-3,2,3)}   // 길가 풀
-    }else if(y>=4&&y<=6&&x>0&&x<cols-1){   // 숲길 위 장애물: 바위 또는 쓰러진 통나무
-      wx.fillStyle='#2b2318';wx.fillRect(px,py,T,T);
-      wx.fillStyle='rgba(0,0,0,.35)';wx.beginPath();wx.ellipse(px+18,py+22,13,7,0,0,Math.PI*2);wx.fill();
-      if(h<.5){wx.fillStyle='#4a4d55';wx.beginPath();wx.ellipse(px+16,py+17,12,10,0,0,Math.PI*2);wx.fill();
-        wx.fillStyle='#62666f';wx.beginPath();wx.ellipse(px+12,py+13,6,4,0,0,Math.PI*2);wx.fill()}
-      else{wx.fillStyle='#4a2f1a';wx.fillRect(px+2,py+10,28,12);wx.fillStyle='#5e3c22';wx.fillRect(px+2,py+10,28,3);
-        wx.fillStyle='#7a5434';wx.beginPath();wx.ellipse(px+29,py+16,3,6,0,0,Math.PI*2);wx.fill();wx.fillStyle='#4a2f1a';wx.beginPath();wx.arc(px+29,py+16,1.5,0,Math.PI*2);wx.fill()}
+      wx.fillStyle='#14251a';
+      if(!isPath(x,y-1)&&!(chasm[y-1]&&chasm[y-1][x]))for(let k=0;k<6;k++)wx.fillRect(px+k*5+2,py,2,3);
+      if(!isPath(x,y+1)&&!(chasm[y+1]&&chasm[y+1][x]))for(let k=0;k<6;k++)wx.fillRect(px+k*5+2,py+T-3,2,3);
     }else{   // 풀밭 + 나무
       wx.fillStyle=h<.5?'#0f1d15':'#112018';wx.fillRect(px,py,T,T);
       wx.strokeStyle='#1c3324';wx.lineWidth=1;for(let k=0;k<4;k++){const gx=px+hash(h*7+k)*28+2,gy=py+hash(h*3+k)*26+4;wx.beginPath();wx.moveTo(gx,gy);wx.lineTo(gx+1,gy-4);wx.stroke()}
-      if(x>0&&x<cols-1&&h<.8){
+      const sign=lanterns.some(l=>l.x===x&&l.y===y)||xsigns.some(l=>l.x===x&&l.y===y);
+      if(x>0&&h<.82&&!sign){
         const r=11+h*6,tx=px+16+(h-.4)*8,ty=py+16;
         wx.fillStyle='rgba(0,0,0,.35)';wx.beginPath();wx.ellipse(tx+3,ty+5,r,r*.7,0,0,Math.PI*2);wx.fill();
         wx.fillStyle='#0b2216';wx.beginPath();wx.arc(tx,ty,r,0,Math.PI*2);wx.fill();
@@ -516,16 +544,233 @@ function drawOutdoor(){
       }
     }
   }
-  // 오른쪽 끝 철문
-  const gx=(cols-1)*T;wx.fillStyle='#0a130e';wx.fillRect(gx,4*T,T,3*T);
-  wx.fillStyle='#3d4250';for(let k=0;k<7;k++)wx.fillRect(gx+4,4*T+k*13+4,24,3);
-  wx.fillStyle='#555b6c';for(let k=0;k<4;k++)wx.fillRect(gx+5+k*7,4*T,2.5,3*T);
+  // 빨간 X 표지판 (틀린 길)
+  for(const s2 of xsigns){const px=s2.x*T,py=s2.y*T;
+    wx.fillStyle='#4a3020';wx.fillRect(px+14,py+12,4,18);
+    wx.fillStyle='#6b4a2e';wx.fillRect(px+4,py+4,24,14);wx.strokeStyle='#2a1a10';wx.lineWidth=1;wx.strokeRect(px+4.5,py+4.5,23,13);
+    wx.strokeStyle='#ff3b3b';wx.lineWidth=3;wx.beginPath();wx.moveTo(px+10,py+7);wx.lineTo(px+22,py+15);wx.moveTo(px+22,py+7);wx.lineTo(px+10,py+15);wx.stroke()}
+  // 등불 기둥 (맞는 길) — 불빛은 그림 단계에서 깜빡이게 그림
+  for(const l of lanterns){const px=l.x*T,py=l.y*T;
+    wx.fillStyle='#2a2420';wx.fillRect(px+14,py+10,4,20);wx.fillStyle='#3d332b';wx.fillRect(px+10,py+28,12,3);
+    wx.fillStyle='#5a4a30';wx.fillRect(px+10,py+3,12,3);wx.fillStyle='#ffd27a';wx.fillRect(px+11,py+6,10,9);wx.fillStyle='#5a4a30';wx.fillRect(px+10,py+15,12,2)}
+  // 철문 (절벽 끝)
+  const gx=gateX*T;
+  wx.fillStyle='#1d2027';wx.fillRect(gx,8*T,T,4*T);
+  wx.fillStyle='#555b6c';wx.fillRect(gx+2,8*T+6,6,4*T-12);wx.fillRect(gx+24,8*T+6,6,4*T-12);
+  wx.fillStyle='#3d4250';for(let k=0;k<6;k++)wx.fillRect(gx+8,9*T+k*11+3,16,2.5);
+  wx.fillStyle='#6a7184';for(let k=0;k<3;k++)wx.fillRect(gx+10+k*5,9*T,2,2*T);
+  // 철문 너머 흔들다리
+  for(let k=gateX+1;k<cols;k++){const px=k*T;wx.fillStyle='#5a3e22';for(let b=0;b<4;b++)wx.fillRect(px+b*8+1,9*T+4,6,2*T-8);wx.fillStyle='#8a6a40';wx.fillRect(px,9*T+2,T,2);wx.fillRect(px,11*T-4,T,2)}
   // 왼쪽 끝: 타고 온 엘리베이터 (철창 열림)
-  wx.fillStyle='#2a221a';wx.fillRect(0,4*T-6,T,3*T+12);
-  drawOldLift(0,5*T,true,wx);
+  wx.fillStyle='#2a221a';wx.fillRect(0,8*T-6,T,4*T+12);
+  drawOldLift(0,9*T,true,wx);
 }
 
 /* ---------- 소리 ---------- */
+// 추격전 배경음악: 웹오디오로 실시간 연주 (16분음표 단위로 조금씩 미리 예약)
+// makeChaseMusic(ac, dest, style) → {start(), stop(), setRate(r), playing}
+const CHASE_STYLES={
+  A:{name:'심장 질주',bpm:150,desc:'쿵-쿵 심장 박동 같은 북소리와 낮은 베이스가 계속 몰아치고, 높은 현악기가 덜덜 떨려요. 4마디마다 북이 빨라지며 긴장이 올라가요.'},
+  B:{name:'신스 추격',bpm:168,desc:'빠른 16분음표 베이스가 쉬지 않고 달리고, 쿵쿵쿵쿵 박자에 짧은 신스 화음이 찍혀요. 게임 추격전 느낌이 가장 강해요.'},
+  C:{name:'현악 공포',bpm:132,desc:'공포 영화처럼 짧게 끊어 켜는 현악기와 큰 북(팀파니), 낮은 금관 소리가 부풀어 올라요. 가끔 날카로운 비명 같은 소리가 섞여요.'},
+  D:{name:'째깍째깍',bpm:120,desc:'시계 초침 소리와 심장 소리 위로 낮은 웅웅 소리, 속삭임 같은 바람 소리가 지나가요. 조용하지만 점점 숨이 막혀요.'},
+  E:{name:'북소리 질주',bpm:160,desc:'크고 작은 북이 둥둥 쉬지 않고 울리고, 낮은 웅얼거림과 찰찰 흔드는 소리가 섞여요. 숲속에서 무언가가 쫓아오는 느낌이에요.'},
+  F:{name:'저주받은 오르간',bpm:138,desc:'낡은 성당 오르간이 어두운 화음을 빠르게 굴리고, 쿵쿵 박자가 받쳐 줘요. 마지막 마디마다 높은 음이 찢어지듯 올라가요.'},
+  G:{name:'오르골 악몽',bpm:112,desc:'조금 어긋난 오르골 자장가 위로 심장 북소리와 낮은 진동이 깔려요. 귀엽지만 소름 돋는 느낌이에요.'},
+  H:{name:'사이렌 경보',bpm:176,desc:'위아래로 울리는 경보음과 아주 빠른 드럼, 거친 베이스가 몰아쳐요. 가장 빠르고 시끄러운 곡이에요.'},
+  J:{name:'신스 추격 · 공포',bpm:168,desc:'신스 추격처럼 빠른 베이스인데, 음을 어둡고 불안하게 바꿨어요. 귀를 찌르는 불협화음이 찍히고, 4마디마다 음 전체가 한 칸씩 올라가며 점점 조여 와요.'},
+  K:{name:'신스 추격 · 숨막힘',bpm:174,desc:'더 빠른 베이스 위로 비명 같은 높은 신스가 미끄러지듯 울려요. 2마디마다 스네어가 다다다닥 몰아치고, 쿵 하고 아래로 꺼지는 소리가 나요.'},
+  M:{name:'악몽의 끝',bpm:172,desc:'가장 무서운 곡이에요. 찌그러진 베이스, 덜덜 떠는 불협화음 현악기, 찢어지는 비명 같은 고음, 쇠 부딪히는 소리, 속삭임이 메아리 속에서 한꺼번에 몰아쳐요. 8마디마다 심장 소리와 숨소리만 남았다가 쾅! 하고 터져요.'},
+  N:{name:'비명 현악',bpm:160,desc:'공포 영화 샤워 장면처럼 바이올린이 끽! 끽! 찌르듯 울리고, 첼로가 낮게 몰아쳐요. 음이 겹겹이 뭉친 소리가 점점 커지다가 비명처럼 미끄러져 올라가요.'},
+  O:{name:'심연',bpm:140,desc:'아주 낮은 웅웅 소리가 땅을 울리고, 심장 소리가 점점 빨라져요. 사방에서 속삭임과 으르렁 소리가 들리고, 어긋난 오르골이 멀리서 울려요. 4마디마다 갑자기 쾅! 하고 놀래켜요.'},
+  L:{name:'신스 추격 · 광기',bpm:182,desc:'가장 빠른 신스 추격이에요. 베이스가 위아래로 미친 듯이 뛰고, 쇠 긁는 소리와 속삭임이 튀어나와요. 8마디마다 잠깐 조용해졌다가 쾅! 하고 다시 몰아쳐요.'},
+  I:{name:'헉헉 숨소리',bpm:150,desc:'달리는 발소리와 거친 숨소리, 멀리서 들리는 괴물 으르렁 소리로만 만들었어요. 음악보다 진짜로 도망치는 소리에 가까워요.'}
+};
+// 신스 추격 계열(J·K·L)은 악기를 바꿀 수 있음
+const CHASE_INSTS={synth:'신스',orch:'오케스트라',piano:'피아노',guitar:'일렉기타',chip:'8비트 게임기'};
+function makeChaseMusic(ac,dest,style,inst){
+  const S=style in CHASE_STYLES?style:'A';
+  const bus=ac.createGain();bus.gain.value=0.0001;bus.connect(dest);
+  const IN=inst in CHASE_INSTS?inst:'synth';
+  // 메아리(리버브): 넓고 어두운 공간 느낌
+  const revIn=ac.createGain(),rev=ac.createConvolver(),revOut=ac.createGain();revOut.gain.value=.55;
+  {const len=Math.floor(ac.sampleRate*3.2),ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}rev.buffer=ir}
+  revIn.connect(rev).connect(revOut).connect(bus);
+  // 일렉기타용 찌그러뜨리기(디스토션)
+  const dist=ac.createWaveShaper(),dlp=ac.createBiquadFilter();{const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*18)}dist.curve=c}
+  dlp.type='lowpass';dlp.frequency.value=3200;const dg=ac.createGain();dg.gain.value=.35;dist.connect(dlp).connect(dg).connect(bus);
+  const mf=n=>440*Math.pow(2,(n-69)/12);
+  let nb=null;const noiseBuf=()=>{if(nb)return nb;const len=ac.sampleRate*1.5;nb=ac.createBuffer(1,len,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return nb};
+  function osc(type,f,t,dur,vol,o={}){
+    const x=ac.createOscillator(),g=ac.createGain();x.type=type;x.frequency.setValueAtTime(f,t);
+    if(o.to)x.frequency.exponentialRampToValueAtTime(o.to,t+dur);if(o.det)x.detune.value=o.det;
+    const a=o.att||.005;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    let node=x;if(o.lp||o.bp){const f2=ac.createBiquadFilter();f2.type=o.lp?'lowpass':'bandpass';f2.frequency.value=o.lp||o.bp;f2.Q.value=o.q||1;x.connect(f2);node=f2}
+    node.connect(g).connect(o.out||bus);if(o.rev)g.connect(revIn);x.start(t);x.stop(t+dur+.05);
+  }
+  function nz(t,dur,vol,type,f,q=1,to,rv){
+    const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf();fl.type=type;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+dur);fl.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(bus);if(rv)g.connect(revIn);s.start(t);s.stop(t+dur+.05);
+  }
+  const kick=(t,v=.9)=>{osc('sine',140,t,.32,v,{to:42});nz(t,.04,v*.3,'lowpass',900)};
+  const snare=(t,v=.35)=>{nz(t,.16,v,'bandpass',1900,.8);osc('triangle',190,t,.1,v*.5,{to:140})};
+  const hat=(t,v=.06)=>nz(t,.035,v,'highpass',7000);
+  const timp=(t,v=.6)=>{osc('sine',62,t,.9,v,{to:44});nz(t,.25,v*.25,'lowpass',300)};
+  // 마디(16칸) 안에서 step마다 무엇을 칠지
+  const PLAY={
+    A(s,t,L){const b=Math.floor(s/16)%4,i=s%16;
+      if(i===0||i===8)kick(t,.95);if(i===3||i===11)kick(t,.55);
+      if(b===3&&i>=12)snare(t,.12+(i-12)*.08);
+      if(i%2===0)osc('sawtooth',mf([33,34,33,36][b]),t,L*1.6,.16,{lp:320,q:2});
+      osc('sawtooth',mf(i%2?82:81),t,L*.9,.022,{lp:3000});
+      if(i%2)hat(t,.04);
+      if(s%64===0)osc('sawtooth',mf(57),t,L*30,.05,{lp:900,att:1.2,det:8});},
+    B(s,t,L){const b=Math.floor(s/16)%4,i=s%16,tr=[0,0,-4,-2][b];
+      const pat=[50,50,62,50,53,50,62,50,55,50,62,50,53,50,52,49];
+      osc('sawtooth',mf(pat[i]-12+tr),t,L*.9,.17,{lp:700,q:6});
+      if(i%4===0)kick(t,.85);if(i===4||i===12)snare(t,.3);hat(t,i%2?.05:.025);
+      if(s%32===0||s%32===6||s%32===12)[74,77,81].forEach(n=>osc('square',mf(n+tr),t,L*1.4,.035,{lp:2400}));
+      if(s%128===120)nz(t,L*8,.12,'bandpass',500,2,6000);},
+    C(s,t,L){const b=Math.floor(s/16)%4,i=s%16;
+      if(i%2===0){const pat=[52,53,52,55,52,53,52,51],n=pat[(i/2)%8]+(b===2?1:0);
+        osc('sawtooth',mf(n),t,L*1.3,.11,{lp:1500,q:1.5});osc('sawtooth',mf(n+12),t,L*1.2,.05,{lp:2500,det:-7})}
+      if(i===0)timp(t,.7);if(i===10)timp(t,.4);
+      if(s%32===0){osc('square',mf(28),t,L*28,.07,{lp:500,att:2.2});osc('square',mf(35),t,L*28,.05,{lp:500,att:2.2})}
+      if(s%64===48)osc('sawtooth',1200,t,L*12,.035,{to:1550,lp:4000,att:.3});},
+    D(s,t,L){const i=s%16;
+      if(i%4===0)osc('sine',i%8?1500:1850,t,.04,.18);
+      if(i===0||i===3)kick(t,i?.4:.7);
+      if(s%32===0){osc('sawtooth',mf(33),t,L*34,.07,{lp:260,att:1});osc('sawtooth',mf(33),t,L*34,.07,{lp:260,att:1,det:14})}
+      if(s%32===16)nz(t,L*14,.06,'bandpass',400,3,3200);
+      if(s%64===0){[61,62].forEach(n=>{osc('sine',mf(n),t,2.2,.08);osc('sine',mf(n)*2.01,t,1.2,.03)})}},
+    E(s,t,L){const i=s%16,b=Math.floor(s/16)%4;
+      const tom=(f,v)=>{osc('sine',f,t,.28,v,{to:f*.55});nz(t,.03,v*.25,'lowpass',1200)};
+      if(i===0||i===6||i===10)tom(70,.8);if(i===3||i===13)tom(110,.5);if(i===8)tom(150,.45);if(b===3&&i>=12)tom(180+(i-12)*25,.35);
+      if(i%2)nz(t,.05,.05,'highpass',5500);
+      if(s%32===0){osc('sawtooth',mf(38),t,L*30,.06,{lp:420,att:.8});osc('sawtooth',mf(45),t,L*30,.04,{lp:420,att:.8,det:9})}
+      if(s%64===40)osc('sawtooth',mf(57),t,L*10,.04,{lp:900,to:mf(56)});},
+    F(s,t,L){const b=Math.floor(s/16)%4,i=s%16;
+      const ch=[[57,60,64],[53,57,60],[50,53,57],[52,56,59]][b],n=ch[i%3]+(i%6>=3?12:0);
+      osc('square',mf(n),t,L*1.1,.05,{lp:1800});osc('sine',mf(n-12),t,L*1.1,.07);
+      if(i%4===0)kick(t,.7);if(i===8)snare(t,.18);
+      if(i===0)ch.forEach(m=>osc('sawtooth',mf(m-24),t,L*16,.035,{lp:500,att:.2}));
+      if(b===3&&i===12)osc('sawtooth',mf(76),t,L*4,.04,{to:mf(83),lp:3500});},
+    G(s,t,L){const i=s%16,b=Math.floor(s/16)%2;
+      const mel=[76,null,79,null,77,76,74,null,72,null,74,76,71,null,null,null],mel2=[76,null,79,null,81,79,77,null,76,null,74,72,71,null,72,null];
+      const n=(b?mel2:mel)[i];if(n){osc('sine',mf(n),t,.9,.09,{det:hashD(s)});osc('sine',mf(n)*3.01,t,.35,.025)}
+      if(i===0||i===3)kick(t,i?.4:.75);if(i===8||i===11)kick(t,i===8?.6:.35);
+      if(s%32===0)osc('sawtooth',mf(28),t,L*32,.05,{lp:200,att:1});
+      if(s%32===24)nz(t,L*8,.05,'bandpass',300,4,2400);},
+    H(s,t,L){const i=s%16,b=Math.floor(s/16)%2;
+      if(i===0)osc('sawtooth',500,t,L*8,.05,{to:1100,lp:3000});if(i===8)osc('sawtooth',1100,t,L*8,.05,{to:500,lp:3000});
+      if(i===0||i===7||i===10)kick(t,.85);if(i===4||i===12)snare(t,.32);if(i===15&&b)snare(t,.2);hat(t,.04);
+      osc('sawtooth',mf([38,38,50,38,41,38,50,36][i%8]),t,L*.85,.14,{lp:900,q:4});
+      if(s%32===30)nz(t,L*2,.12,'highpass',2000);},
+    I(s,t,L){const i=s%16;
+      if(i%4===0||i%4===2)osc('sine',i%4?85:70,t,.12,.35,{to:45});     // 발소리 쿵쿵
+      if(i%4===0||i%4===2)nz(t,.06,.12,'lowpass',500);
+      if(i===0||i===8){nz(t,L*2.6,.13,'bandpass',900,1.3)}               // 헉— (들숨)
+      if(i===4||i===12){nz(t,L*2.2,.1,'bandpass',600,1.1)}               // 하— (날숨)
+      if(s%64===32){osc('sawtooth',62,t,1.4,.12,{to:48,lp:350});nz(t,1.2,.1,'lowpass',250)}   // 멀리서 으르렁
+      if(s%16===14&&Math.floor(s/16)%4===3)osc('sine',1400,t,.05,.05);}
+  };
+  // 쇠 긁는 소리: 어긋난 배음 여러 개
+  const clang=(t,v=.06)=>[1,2.76,5.4,8.9].forEach((m,k)=>osc('square',310*m,t,.5/(k+1),v/(k+1),{bp:310*m,q:8}));
+  // 악기 세트: bass(낮은 반복음) · stab(짧은 화음) · lead(높은 선율, to로 미끄러짐) · 북(kick·snare·hat) · sub(쿵 꺼지는 소리)
+  const pianoNote=(f,t,v,dec)=>{osc('triangle',f,t,dec,v);osc('sine',f*2,t,dec*.6,v*.35);osc('sine',f*3.01,t,dec*.3,v*.12)};
+  const VOICES={
+    synth:{bass:(n,t,d,v,lp=700,q=6)=>osc('sawtooth',mf(n),t,d,v,{lp,q}),stab:(n,t,d,v)=>osc('sawtooth',mf(n),t,d,v,{lp:3200,det:12}),
+      lead:(n,t,d,v,to,att=.12)=>osc('sawtooth',mf(n),t,d,v,{to:to&&mf(to),lp:5000,att}),kick,snare,hat,sub:(t,d,v)=>osc('sine',90,t,d,v,{to:30})},
+    orch:{bass:(n,t,d,v)=>{osc('sawtooth',mf(n),t,d*1.3,v*.8,{lp:480,att:.015});osc('sawtooth',mf(n-12),t,d*1.3,v*.5,{lp:300,att:.015,det:6})},
+      stab:(n,t,d,v)=>{osc('sawtooth',mf(n),t,d,v*.9,{bp:1700,q:1.1,att:.01,det:-8});osc('sawtooth',mf(n),t,d,v*.9,{bp:1700,q:1.1,att:.01,det:8})},
+      lead:(n,t,d,v,to)=>{osc('sawtooth',mf(n),t,d,v*.9,{to:to&&mf(to),lp:3600,att:.25,det:-6});osc('sawtooth',mf(n),t,d,v*.9,{to:to&&mf(to),lp:3600,att:.25,det:6})},
+      kick:(t,v)=>timp(t,v*.75),snare:(t,v)=>{nz(t,.12,v*.9,'bandpass',2800,1.2);osc('triangle',220,t,.08,v*.3)},hat:(t,v)=>nz(t,.03,v*.35,'highpass',9000),
+      sub:(t,d,v)=>{osc('sine',58,t,d*1.4,v,{to:38});nz(t,.5,v*.3,'lowpass',200)}},
+    piano:{bass:(n,t,d,v)=>pianoNote(mf(n),t,v*1.3,.55),stab:(n,t,d,v)=>pianoNote(mf(n),t,v*2.2,1.3),lead:(n,t,d,v)=>pianoNote(mf(n),t,v*2.6,1.8),
+      kick:(t,v)=>kick(t,v*.6),snare:(t,v)=>snare(t,v*.6),hat:()=>{},sub:(t,d,v)=>[21,22,23].forEach(n=>pianoNote(mf(n),t,v*.5,2.4))},
+    guitar:{bass:(n,t,d,v)=>{osc('sawtooth',mf(n),t,d*1.1,v*1.2,{out:dist});osc('sawtooth',mf(n+7),t,d*1.1,v*.9,{out:dist})},
+      stab:(n,t,d,v)=>osc('sawtooth',mf(n-12),t,d*1.3,v*3,{out:dist}),lead:(n,t,d,v,to)=>osc('sawtooth',mf(n-12),t,d,v*3.5,{to:to&&mf(to-12),out:dist,att:.03}),
+      kick:(t,v)=>kick(t,Math.min(1,v*1.15)),snare:(t,v)=>{snare(t,v*1.2);nz(t,.2,v*.3,'highpass',3000)},hat,sub:(t,d,v)=>osc('sawtooth',mf(28),t,d,v*.8,{out:dist,to:mf(16)})},
+    chip:{bass:(n,t,d,v)=>osc('triangle',mf(n),t,d,v*1.4),stab:(n,t,d,v)=>osc('square',mf(n),t,d,v*.7),lead:(n,t,d,v,to)=>osc('square',mf(n),t,d,v*.8,{to:to&&mf(to)}),
+      kick:(t,v)=>osc('square',150,t,.1,v*.35,{to:45}),snare:(t,v)=>nz(t,.08,v*.8,'highpass',1800),hat:(t,v)=>nz(t,.02,v*.8,'highpass',8000),sub:(t,d,v)=>osc('triangle',90,t,d,v,{to:28})}
+  };
+  const I=VOICES[IN];
+  const R=Math.random;
+  const scream=(t,f0,f1,dur,v)=>{osc('sawtooth',f0,t,dur,v,{to:f1,lp:5000,att:.04,rev:1});osc('sawtooth',f0*1.06,t,dur,v*.7,{to:f1*1.06,lp:5000,att:.04,rev:1})};
+  const roar=(t,v)=>{osc('sawtooth',75,t,1.1,v,{to:42,out:dist});nz(t,1,v*.6,'lowpass',380,1,120,1)};
+  const stab=(t,n,v)=>osc('sawtooth',mf(n),t,.09,v,{bp:mf(n),q:3,rev:1});
+  Object.assign(PLAY,{
+    M(s,t,L){const bar=Math.floor(s/16),i=s%16,cyc=bar%8,up=Math.floor(bar/2)%3;
+      if(cyc===7&&i>=4){   // 정적: 심장 + 숨소리만 → 다음 마디에 폭발
+        if(i===4||i===7||i===10||i===12||i===14)kick(t,.5+(i/30));if(i===6)nz(t,L*4,.12,'bandpass',800,1.2,null,1);
+        if(i===8)nz(t,L*8,.15,'bandpass',200,2,6000,1);return}
+      if(cyc===0&&i===0){kick(t,1);roar(t,.32);clang(t,.1);scream(t,1800,600,1.2,.05);nz(t,.9,.35,'lowpass',160,1,null,1);[50,56,57,63].forEach(n=>osc('sawtooth',mf(n-12),t,1,.07,{out:dist}))}
+      const pat=[38,38,50,38,39,38,50,44,38,38,50,38,45,44,39,38];
+      osc('sawtooth',mf(pat[i]+up),t,L*.9,.16,{lp:700,q:7});osc('sawtooth',mf(pat[i]+up-12),t,L*.9,.07,{out:dist});
+      osc('sawtooth',mf([77,78,79,78][i%4]+up),t,L*1.1,.022,{bp:2000,q:2,rev:1});   // 덜덜 떠는 불협화음 현악기
+      if(i%4===0)kick(t,.9);if(i===2||i===3)kick(t,.4);if(i===4||i===12)snare(t,.32);hat(t,i%2?.05:.02);
+      if(s%32<8&&i%2===0)stab(t,88+(i%4?1:0)+up,.06);                    // 끽! 끽! 찌르는 고음
+      if(s%64===40)scream(t,700,2600,1.2,.04);                            // 미끄러져 올라가는 비명
+      if(s%64===48)nz(t,L*16,.16,'bandpass',250,3,8000,1);               // 쏴— 몰려오는 소리
+      if(R()<.035)clang(t,.05);if(R()<.03)nz(t,.4,.07,'bandpass',2500+R()*2000,8,null,1);   // 아무 때나 쇠 소리 · 속삭임
+      if(s%32===24)roar(t,.14);},
+    N(s,t,L){const bar=Math.floor(s/16),i=s%16;
+      if(i%2===0){stab(t,[88,89,88,90][(i/2)%4],.075);stab(t,[87,88,87,89][(i/2)%4],.05)}   // 끽끽 찌르는 바이올린
+      if(i%2===0)osc('sawtooth',mf([40,41,40,46,40,41,47,46][(i/2)%8]),t,L*1.6,.13,{lp:600,att:.01});   // 첼로
+      if(i===0)timp(t,.75);if(bar%2===1&&i>=8)timp(t,.15+(i-8)*.06);     // 큰 북이 점점 몰아침
+      if(s%32===0)[64,65,66,67,68,69].forEach((n,k)=>osc('sawtooth',mf(n),t,L*30,.022,{lp:1800,att:2.4,to:mf(n-.6),det:k*3,rev:1}));   // 뭉친 음이 부풀어 오름
+      if(s%32===28)scream(t,900,2400,.9,.05);
+      if(s%64===62){roar(t,.25);nz(t,.6,.3,'lowpass',200,1,null,1)}
+      if(R()<.025)nz(t,.3,.06,'bandpass',3000,10,null,1);},
+    O(s,t,L){const bar=Math.floor(s/16),i=s%16,fast=bar%4>=2;
+      if(s%32===0){osc('sine',31,t,L*34,.32,{att:.6});nz(t,L*32,.12,'lowpass',90)}   // 땅이 울리는 웅웅
+      if(i===0||i===3||(fast&&(i===8||i===11)))kick(t,i%8?.45:.8);     // 심장이 점점 빨라짐
+      if(i%4===2)osc('square',2100+R()*60,t,.025,.02);                   // 째깍
+      if(i%2===1&&R()<.35)nz(t,.35,.06,'bandpass',1200+R()*2600,9,null,1);   // 사방의 속삭임
+      if(s%32===20)roar(t,.2);
+      if(s%16===8){const n=[83,84,79,78][bar%4];osc('sine',mf(n)*(1+bar*.0008),t,1.4,.05,{rev:1});osc('sine',mf(n)*3.02,t,.4,.015,{rev:1})}   // 어긋난 오르골
+      if(s%64===0&&s>0){clang(t,.11);scream(t,2200,700,1,.06);roar(t,.3);kick(t,1);[52,53,58,59].forEach(n=>osc('sawtooth',mf(n),t,.8,.06,{out:dist,rev:1}))}   // 쾅! 놀래키기
+      if(s%64===56)nz(t,L*8,.14,'bandpass',150,2,5000,1);},
+    J(s,t,L){const bar=Math.floor(s/16),i=s%16,up=Math.floor(bar/4)%4;   // 4마디마다 반음씩 올라감
+      const pat=[38,38,50,38,39,38,50,38,44,38,50,38,39,38,45,44];      // 단2도·셋잇단 트라이톤으로 불안하게
+      I.bass(pat[i]+up,t,L*.9,.17,650+up*120,7);
+      if(i%4===0)I.kick(t,.85);if(i===4||i===12)I.snare(t,.3);I.hat(t,i%2?.05:.02);
+      if(i===2||i===3)I.kick(t,.35);                                     // 심장 두 번 뛰는 박
+      if(s%32===0||s%32===10)[74,75,80].forEach(n=>I.stab(n+up,t,L*1.6,.03));   // 귀를 찌르는 불협화음
+      if(s%64===56)nz(t,L*8,.13,'bandpass',300,3,7000);                  // 쏴— 하고 몰려오는 소리
+      if(s%64===0)I.sub(t,L*14,.2);},
+    K(s,t,L){const bar=Math.floor(s/16),i=s%16;
+      const pat=[40,40,52,40,46,40,52,46,40,40,52,40,47,46,44,43];
+      I.bass(pat[i],t,L*.85,.17,800,6);if(IN==='synth')osc('square',mf(pat[i]-12),t,L*.8,.06,{lp:300});
+      if(i%4===0)I.kick(t,.9);if(i===4||i===12)I.snare(t,.3);I.hat(t,.035);
+      if(bar%2===1&&i>=8)I.snare(t,.1+(i-8)*.04);                          // 다다다닥 스네어 몰아치기
+      if(s%32===0)I.lead(88,t,L*14,.035,82,.15);   // 비명처럼 미끄러지는 높은 선율
+      if(s%32===16)I.lead(87,t,L*12,.03,91,.1);
+      if(s%64===62)I.sub(t,L*4,.4);},                    // 쿵— 아래로 꺼짐
+    L(s,t,L){const bar=Math.floor(s/16),i=s%16,cyc=bar%8;
+      if(cyc===7&&i>=8){if(i===15)nz(t,.4,.25,'lowpass',200);return}  // 8마디마다 잠깐 조용 → 다음 박자에 쾅
+      if(cyc===0&&i===0){I.kick(t,1);I.snare(t,.45);clang(t,.08);nz(t,.6,.3,'bandpass',1200,.8);I.stab(50,t,L*6,.05);I.stab(56,t,L*6,.05)}
+      const base=[41,40,39,38][Math.floor(cyc/2)];                       // 2마디마다 반음씩 내려감
+      I.bass(base+(i%2?12:0)+(i%8===7?6:0),t,L*.8,.16,900,5);
+      if(i%4===0)I.kick(t,.85);if(i===4||i===12)I.snare(t,.32);if(i===14)I.snare(t,.18);I.hat(t,i%2?.06:.025);
+      if(s%16===6||s%16===11)clang(t,.04);
+      if(s%32===24)nz(t,L*4,.07,'bandpass',2500,6,800);                  // 속삭임
+      if(s%32===0)I.lead(76,t,L*16,.03,88);}
+  });
+  function hashD(n){const x=Math.sin(n*12.9898)*43758.5453;return ((x-Math.floor(x))-.5)*24}   // 오르골 음이 살짝 어긋나게
+  let timer=null,step=0,next=0,rate=1;
+  function tick(){
+    const L=60/(CHASE_STYLES[S].bpm*rate)/4;
+    while(next<ac.currentTime+.15){PLAY[S](step,next,L);next+=L;step++}
+  }
+  return{
+    get playing(){return !!timer},
+    start(){if(timer)return;step=0;next=ac.currentTime+.06;bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.9,ac.currentTime,.25);timer=setInterval(tick,25);tick()},
+    stop(fade=.25){if(!timer)return;clearInterval(timer);timer=null;bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.0001,ac.currentTime,fade)},
+    setRate(r){rate=Math.max(.5,Math.min(2,r))}
+  };
+}
+
 let ac,out;
 // 배경 웅웅 소리: [고른 소리] 느린 맥박 — 어긋난 두 음이 천천히 일렁이고 숨 쉬듯 부풀었다 가라앉음 (항상 작게)
 let droneOn=false;
@@ -649,7 +894,7 @@ function unlock(i){   // 지금까지 도착한 가장 높은 층을 따로 저�
 }
 unlock(load());   // 예전 저장만 있던 경우에도 그 층까지 열어 둠
 function pauseMenu(){
-  state='paused';heldDir=null;
+  state='paused';heldDir=null;if(bgm)bgm.stop(.15);
   const top=unlocked(),here=!tutorialMode&&!endingMode;
   let btns='<button type="button" data-tut class="'+(tutorialMode?'cur':'')+'">튜토리얼'+(tutSeen()?' ✓':'')+'</button>';
   for(let i=0;i<LEVELS.length;i++){
@@ -681,7 +926,7 @@ ovBtn.addEventListener('click',()=>{
   else if(state==='gameover'){lives=3;buildLevel(true)}
   else if(state==='chasefail')buildCorridor();
   else if(state==='clear'){if(goEnding)buildCorridor();else{lvl++;save(lvl);unlock(lvl);buildLevel()}}
-  else if(state==='paused'){}   // 일시정지에서 계속하기
+  else if(state==='paused'){if(bgm&&endingMode&&monster&&fallT<0&&ac&&!muted)bgm.start();}   // 일시정지에서 계속하기
   else if(state==='caught')buildLevel(true);   // 잡히면 같은 미로에서 열쇠·기름병·괴물을 처음 상태로 되돌려 이 층을 처음부터 (목숨만 줄어든 채로)
   state='play';ov.hidden=true;
 });
@@ -703,7 +948,7 @@ function tryMove(dx,dy){
     if(isLift()){state='lift';liftT=0;heldDir=null;inside=false;sfx.liftUp();return}   // 5층: 옛날 엘리베이터를 타고 올라감
     sfx.clear();
     if(tutorialMode){finishTutorial();return}
-    else{state='clear';showOverlay('good',(lvl+1)+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>다음 층은 미로가 더 넓고 복잡해요. 괴물과 기름 닳는 속도도 조금씩 빨라져요.'+(lvl===LEVELS.length-2?'<br><br><b>마지막 5층에는 열쇠가 없어요.</b> 미로 어딘가의 <b>레버</b>를 당기면 옛날 엘리베이터에 전기가 들어와요.':''),'다음 층으로')}
+    else{state='clear';showOverlay('good',(lvl+1)+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>다음 층은 미로가 더 넓고 복잡해요. 괴물과 기름 닳는 속도도 조금씩 빨라져요.'+(lvl===LEVELS.length-2?'<br><br><b>마지막 '+LEVELS.length+'층에는 열쇠가 없어요.</b> 미로 어딘가의 <b>레버</b>를 당기면 옛날 엘리베이터에 전기가 들어와요.':''),'다음 층으로')}
   }
   checkCaught();
 }
@@ -928,12 +1173,54 @@ function killPlayer(title){
   }
   state='scare';scareT=0;scareTitle=title;heldDir=null;playCatch();   // 15가지 잡힐 때 소리 중 하나
 }
+function startGrab(){
+  grabbed=true;state='grab';grabT=0;grabN=0;heldDir=null;gPos=0;gDir=1;gSpd=.9;gW=.1;gZone=.3+Math.random()*.4;gFlash=0;gOk=0;
+  const bx=player.x-1,by=player.y;   // 괴물이 어둠 속에서 뛰어올라 바로 뒤에서 덮침
+  if(!monster)monster={x:bx,y:by,rx:bx,ry:by,fx:bx,fy:by,ivl:1,t:0,stun:0,rage:1e9,n:0};
+  else{monster.x=monster.fx=bx;monster.y=monster.fy=by;monster.rx=bx;monster.ry=by;monster.stun=0}
+  monster.t=0;sfx.growl();sfx.scare();noise(.6,.5,400,'lowpass');
+}
+function struggle(){
+  if(state!=='grab')return;
+  if(Math.abs(gPos-gZone)<=gW/2){   // 초록 칸 안: 성공! 칸이 좁아지고 표시가 빨라짐
+    grabN++;gOk=.35;tone(520+grabN*140,.18,'square',.12);tone(780+grabN*140,.25,'sine',.1,null,.06);noise(.1,.25,1800,'bandpass');
+    gW=Math.max(.05,gW-.02);gSpd*=1.25;let z;do{z=gW/2+.03+Math.random()*(1-gW-.06)}while(Math.abs(z-gPos)<.25);gZone=z;
+  }else{gFlash=.35;tone(120,.25,'sawtooth',.14,70);sfx.growl&&noise(.2,.2,300,'lowpass');gSpd*=1.08}   // 빗나감: 표시가 조금 더 빨라짐
+  if(grabN>=GRAB_N){   // 풀려남: 밀쳐진 괴물이 낭떠러지로 떨어짐
+    state='play';fallT=0;monster.y=Math.max(monster.y,player.y+1);monster.x=player.x;monster.fx=monster.x;monster.fy=monster.y;if(bgm)bgm.stop(1.2);
+    tone(700,1.6,'sawtooth',.18,90);tone(520,1.6,'square',.06,70,.05);noise(.5,.25,600,'lowpass',1.6);tone(60,.5,'sine',.3,35,1.7);
+    chaseMsg='풀려났다!';chaseMsgT=1.6;
+  }
+}
+function drawGrab(){
+  const W=view.width,H=view.height,left=Math.max(0,GRAB_T-grabT),sh=Math.sin(t*50)*4;
+  vx.fillStyle='rgba(120,0,10,'+(.18+.12*Math.sin(t*9))+')';vx.fillRect(0,0,W,H);
+  if(gFlash>0){vx.fillStyle='rgba(255,40,60,'+gFlash+')';vx.fillRect(0,0,W,H)}
+  vx.textAlign='center';vx.textBaseline='middle';
+  vx.fillStyle='rgba(0,0,0,.62)';vx.fillRect(0,H*.15,W,H*.42);
+  vx.font='bold '+Math.round(W/13)+'px sans-serif';vx.fillStyle='#ff4058';vx.fillText('괴물에게 붙잡혔다!',W/2+sh,H*.22);
+  vx.font='bold '+Math.round(W/22)+'px sans-serif';vx.fillStyle='#fff';
+  vx.fillText(TOUCH?'움직이는 막대가 초록 칸에 올 때 화면을 눌러!':'움직이는 막대가 초록 칸에 올 때 스페이스바!',W/2,H*.31);
+  // 타이밍 바
+  const bw=W*.78,bx=(W-bw)/2,by=H*.37,bh=Math.max(22,H*.06);
+  vx.fillStyle='#1b1f30';vx.fillRect(bx,by,bw,bh);vx.strokeStyle='#4a5070';vx.lineWidth=2;vx.strokeRect(bx,by,bw,bh);
+  vx.fillStyle=gOk>0?'#c6ffd6':'#3fc46a';vx.fillRect(bx+bw*(gZone-gW/2),by,bw*gW,bh);
+  vx.strokeStyle='#bff5cf';vx.strokeRect(bx+bw*(gZone-gW/2),by,bw*gW,bh);
+  const mx=bx+bw*gPos;vx.fillStyle='#fff';vx.fillRect(mx-3,by-8,6,bh+16);
+  vx.beginPath();vx.moveTo(mx,by-4);vx.lineTo(mx-8,by-16);vx.lineTo(mx+8,by-16);vx.fill();
+  // 맞춘 횟수 + 남은 시간
+  vx.font='bold '+Math.round(W/16)+'px sans-serif';
+  let dots='';for(let k=0;k<GRAB_N;k++)dots+=k<grabN?'●':'○';
+  vx.fillStyle='#7fd99a';vx.fillText(dots,W/2-W*.12,H*.5);
+  vx.fillStyle='#ffd166';vx.font='bold '+Math.round(W/20)+'px sans-serif';vx.fillText(left.toFixed(1)+'초',W/2+W*.16,H*.5);
+  vx.fillStyle='#ff4058';vx.fillRect(bx,H*.545,bw*(left/GRAB_T),5);
+}
 function escapeEnding(){
   state='win';sfx.clear();let best=loadBest(),msg='';
   if(fromStart){if(!best||runT<best){saveBest(runT);msg='<b>새 최고 기록!</b>';best=runT}else msg='최고 기록 '+fmt(best)}
   else msg='<span class="small">중간부터 시작해서 최고 기록에는 들어가지 않아요.</span>';
-  showOverlay('good','탈출 성공!','철문을 쾅 닫자, 쫓아오던 그것이 철창에 부딪혀 멈췄다.<br>등불 미로에서 드디어 빠져나왔다!<br><br>걸린 시간 <b>'+fmt(runT)+'</b><br>'+msg+'<br><br><a class="rank-link" href="../../rank.html?game=lantern-maze">🏆 오락실 랭킹 보기</a><br><br><span class="small">등불 미로 · 기획 브실팀</span>','처음부터');
-  if(window.FiveRak)FiveRak.submitScore(LEVELS.length);   // 오락실 랭킹: 5층을 모두 깨고 바깥 추격전까지 탈출
+  showOverlay('good','탈출 성공!','괴물을 뿌리치자 그것은 낭떠러지 아래로 떨어졌다.<br>철문을 열고 흔들다리를 건너, 등불 미로에서 드디어 빠져나왔다!<br><br>걸린 시간 <b>'+fmt(runT)+'</b><br>'+msg+'<br><br><a class="rank-link" href="../../rank.html?game=lantern-maze">🏆 오락실 랭킹 보기</a><br><br><span class="small">등불 미로 · 기획 브실팀</span>','처음부터');
+  if(window.FiveRak)FiveRak.submitScore(LEVELS.length);   // 오락실 랭킹: 4층을 모두 깨고 바깥 추격전까지 탈출
 }
 function showEnding(){
   state='win';let best=loadBest(),msg='';
@@ -942,7 +1229,7 @@ function showEnding(){
   showOverlay('bad','THE END','5층을 모두 빠져나와 드디어 바깥으로 나왔지만…<br>어두운 숲길에서 그것이 기다리고 있었다.<br><br>걸린 시간 <b>'+fmt(runT)+'</b><br>'+msg+'<br><br><span class="small">등불 미로 · 기획 브실팀</span>','처음부터');
 }
 function finishKill(){
-  if(endingMode){state='chasefail';showOverlay('bad','잡혔어요!','철문까지 '+Math.max(0,cols-2-player.x)+'칸 남았었어요.<br>괴물은 점점 빨라져요. 바위와 통나무를 미리 보고 피하고, 너무 가까우면 뒤돌아 손전등으로 비춰서 잠깐 멈추게 하세요.','다시 도망치기');return}
+  if(endingMode){if(bgm)bgm.stop(.1);state='chasefail';showOverlay('bad','잡혔어요!',grabbed?'붙잡혔을 때 초록 칸을 '+GRAB_N+'번 다 못 맞췄어요 ('+grabN+'번).<br>움직이는 막대가 초록 칸 안에 들어왔을 때 '+(TOUCH?'화면을 누르면':'스페이스바를 누르면')+' 한 번 성공이에요. '+GRAB_T+'초 안에 '+GRAB_N+'번 맞추면 풀려나요. 맞출수록 칸이 좁아지고 막대가 빨라져요.':'철문까지 '+gateDist()+'m 남았었어요.<br>갈림길에서는 <b>앞에서 떠다니는 작은 불빛</b>을 따라가세요. 다른 길은 막다른 낭떠러지예요. 너무 가까우면 뒤돌아 손전등으로 비춰서 잠깐 멈추게 하세요.','다시 도망치기');return}
   const title=scareTitle;
   lives--;
   seen=Array.from({length:rows},()=>Array(cols).fill(false));   // 죽으면 미니맵 초기화
@@ -1005,17 +1292,23 @@ function update(dt){
    const target=1+(ZOOM_MAX-1)*near*near;      // 가까울수록 확 당겨짐
    zoom+=(target-zoom)*Math.min(1,dt*(target>zoom?4:2))}
   if(state==='scare'){scareT+=dt;if(scareT>=SCARE_T)finishKill();return}
+  if(state==='grab'){gPos+=gDir*gSpd*dt;if(gPos>1){gPos=2-gPos;gDir=-1}if(gPos<0){gPos=-gPos;gDir=1}if(gFlash>0)gFlash-=dt;if(gOk>0)gOk-=dt;grabT+=dt;if(grabT>=GRAB_T){grabbed=true;if(bgm)bgm.stop(.1);killPlayer('놓쳤다…');}return}
   if(state==='lift'){liftT+=dt;if(liftT>=LIFT_T){state='clear';goEnding=true;
-    showOverlay('good','5층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>덜컹거리던 옛날 엘리베이터가 꼭대기에 멈췄어요. 철창문이 열리자… 바깥이에요! 차가운 밤바람이 불고, 숲길이 이어져 있어요.','밖으로 나가기')}return}
+    showOverlay('good',LEVELS.length+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>덜컹거리던 옛날 엘리베이터가 꼭대기에 멈췄어요. 철창문이 열리자… 바깥이에요! 차가운 밤바람이 불고, 숲길이 이어져 있어요.','밖으로 나가기')}return}
   if(state!=='play')return;
   moveT+=dt;runT+=dt;floorT+=dt;
   if(tutorialMode)tutTick();
-  if(endingMode&&!monster&&player.x>=CHASE_START){   // 추격 시작: 천둥과 함께 괴물이 엘리베이터에서 튀어나옴
-    monster={x:1,y:5,rx:1,ry:5,fx:1,fy:5,ivl:1/CHASE_V0,t:-.7,stun:0,rage:1e9,n:0};chaseMsgT=1.8;
+  if(endingMode&&!monster&&!grabbed&&player.x>=CHASE_START){   // 추격 시작: 천둥과 함께 괴물이 엘리베이터에서 튀어나옴
+    monster={x:1,y:9,rx:1,ry:9,fx:1,fy:9,ivl:1/CHASE_V0,t:-CHASE_DELAY,stun:0,rage:1e9,n:0};chaseMsgT=2.2;chaseMsg='도망쳐!';
     sfx.growl();sfx.scare();noise(2.2,.5,160,'lowpass',.05);noise(1.2,.3,90,'lowpass',.9);
+    if(ac&&!muted){if(!bgm)bgm=makeChaseMusic(ac,out,CHASE_BGM,CHASE_INST);bgm.setRate(1);bgm.start()}
   }
-  if(endingMode&&monster){chaseT+=dt;if(chaseMsgT>0)chaseMsgT-=dt}
-  if(endingMode&&player.x>=cols-2){escapeEnding();return}   // 철문 도착: 탈출 성공
+  if(endingMode&&monster&&fallT<0){chaseT+=dt;if(bgm)bgm.setRate(1+Math.min(.22,chaseT*.02))}
+  if(chaseMsgT>0)chaseMsgT-=dt;
+  if(endingMode&&guide.length){let bi=0,bd=1e9;for(let k=0;k<guide.length;k++){const dd=Math.abs(guide[k][0]-player.x)+Math.abs(guide[k][1]-player.y);if(dd<=bd){bd=dd;bi=k}}
+    const tg=guide[Math.min(guide.length-1,bi+5)],kk=Math.min(1,dt*3.5);orb.x+=(tg[0]-orb.x)*kk;orb.y+=(tg[1]-orb.y)*kk}
+  if(endingMode&&!grabbed&&player.x>=grabX){startGrab();return}   // 절벽 앞: 괴물에게 붙잡힘
+  if(endingMode&&grabbed&&fallT<0&&!monster&&player.x>=gateX-1){escapeEnding();return}   // 철문 도착: 탈출 성공
   if(heldDir&&moveT>=.13)tryMove(heldDir[0],heldDir[1]);
   if(inside&&!opening){hideT+=dt;if(hideT>=HIDE_MAX){inside=false;boxCd=BOX_CD;hideT=0;sfx.creak();checkCaught()}}else if(!inside)hideT=0;
   // 숨어 있을 때 괴물이 옷장 앞까지 오면 한 번 확률 판정 (멀어졌다가 다시 오면 또 판정)
@@ -1038,7 +1331,11 @@ function update(dt){
   const isLit=lit();
   wasLit=isLit;
 
-  if(monster&&!opening){
+  if(monster&&fallT>=0){   // 풀려난 뒤: 괴물이 낭떠러지 아래로 떨어짐
+    fallT+=dt;monster.ry=monster.y+fallT*fallT*9;monster.rx=monster.x+fallT*.6;
+    if(fallT>1.4){monster=null;fallT=-1;chaseMsg='괴물이 낭떠러지로 떨어졌다! 철문으로 가자';chaseMsgT=3.5}
+  }
+  else if(monster&&!opening){
     // 한 칸씩 끊기지 않게: 이전 칸(fx,fy)에서 다음 칸(x,y)까지 걸음 시간 동안 일정하게 이동
     // 멈췄다가 홱: 걸음 시간의 앞 40% 동안 빠르게 이동하고 나머지는 멈춰서 경련
     {const q=Math.max(0,Math.min(1,(monster.t/monster.ivl)/LURCH)),pr=q*q*(3-2*q);monster.rx=monster.fx+(monster.x-monster.fx)*pr;monster.ry=monster.fy+(monster.y-monster.fy)*pr}
@@ -1153,8 +1450,8 @@ function drawOldLift(x,y,open,c=cx){
   // 반달 층 표시판 (위 칸으로 조금 튀어나옴)
   c.fillStyle=Bd;c.beginPath();c.arc(x+16,y+7,9.5,Math.PI,0);c.fill();
   c.fillStyle='#f1e2bd';c.beginPath();c.arc(x+16,y+7,7.5,Math.PI,0);c.fill();
-  c.fillStyle='#3a2a14';for(let k=0;k<=5;k++){const a=Math.PI+k*Math.PI/5;c.fillRect(x+16+Math.cos(a)*6-.6,y+7+Math.sin(a)*6-.6,1.2,1.2)}
-  const na=Math.PI+(open?5:4)*Math.PI/5+(open?Math.sin(t*2)*.05:0);   // 바늘: 5층 → 열쇠 있으면 '옥상'
+  c.fillStyle='#3a2a14';{const NF=LEVELS.length;for(let k=0;k<=NF;k++){const a=Math.PI+k*Math.PI/NF;c.fillRect(x+16+Math.cos(a)*6-.6,y+7+Math.sin(a)*6-.6,1.2,1.2)}}
+  const NF=LEVELS.length,na=Math.PI+(open?NF:NF-1)*Math.PI/NF+(open?Math.sin(t*2)*.05:0);   // 바늘: 마지막 층 → 레버를 당기면 '옥상'
   c.strokeStyle='#b0261b';c.lineWidth=1.3;c.beginPath();c.moveTo(x+16,y+7);c.lineTo(x+16+Math.cos(na)*6.5,y+7+Math.sin(na)*6.5);c.stroke();
   // 놋쇠 틀
   c.fillStyle=B;c.fillRect(x+2,y+7,28,24);
@@ -1221,8 +1518,8 @@ function drawLiftRide(c,W,H,tt){
   c.fillStyle='#6e4f1f';c.beginPath();c.arc(dx,dy,dr*1.12,Math.PI,0);c.fill();
   c.fillStyle='#efe0b6';c.beginPath();c.arc(dx,dy,dr,Math.PI,0);c.fill();
   c.fillStyle='#3a2a14';c.font='bold '+Math.round(dr*.2)+'px serif';c.textAlign='center';c.textBaseline='middle';
-  ['1','2','3','4','5','옥상'].forEach((l,k)=>{const a=Math.PI+k*Math.PI/5;c.fillText(l,dx+Math.cos(a)*dr*.74,dy+Math.sin(a)*dr*.74)});
-  const na=Math.PI+(4+ease)*Math.PI/5+(moving?Math.sin(tt*31)*.03:0);
+  {const NF=LEVELS.length;[...Array(NF)].map((_,k)=>String(k+1)).concat('옥상').forEach((l,k)=>{const a=Math.PI+k*Math.PI/NF;c.fillText(l,dx+Math.cos(a)*dr*.74,dy+Math.sin(a)*dr*.74)})}
+  const na=Math.PI+(LEVELS.length-1+ease)*Math.PI/LEVELS.length+(moving?Math.sin(tt*31)*.03:0);
   c.strokeStyle='#b0261b';c.lineWidth=Math.max(2,dr*.05);c.beginPath();c.moveTo(dx,dy);c.lineTo(dx+Math.cos(na)*dr*.6,dy+Math.sin(na)*dr*.6);c.stroke();
   c.fillStyle='#3a2a14';c.beginPath();c.arc(dx,dy,dr*.07,0,Math.PI*2);c.fill();
   // 천장 전구: 올라가는 동안 깜빡임
@@ -1296,6 +1593,7 @@ function drawScary(x,y,p){
 }
 function drawMonster(){
   if(!monster)return;
+  if(fallT>=0){cx.save();cx.globalAlpha=Math.max(0,1-fallT/1.4);const sx=cxp(monster.rx),sy=cxp(monster.ry),sc=Math.max(.2,1-fallT*.5);cx.translate(sx,sy);cx.rotate(fallT*2.5);cx.scale(sc,sc);cx.translate(-sx,-sy);drawScary(sx,sy,{st:false,red:true,lu:1,ru:1,dip:0,armL:-1.2,armR:1.2,head:1.2,jx:0,jy:0,fing:1,dot:1,scale:1});cx.restore();return}
   const st=monster.stun>0, red=danger()||monster.rage>0||opening>0;
   const f=monster.ivl?(monster.t/monster.ivl):1;
   const moving=!st&&f<LURCH&&(monster.fx!==monster.x||monster.fy!==monster.y);
@@ -1387,11 +1685,19 @@ function render(){
   if(!on&&keyPos)hole(cxp(keyPos.x),cxp(keyPos.y),18,.1,.55+.15*Math.sin(t*2.5));   // 꺼져 있을 때 열쇠가 살짝 빛남
   if(hasKey)doors.forEach(d=>hole(cxp(d.x),cxp(d.y),30,.1));
   if(endingMode&&monster)hole(cxp(monster.rx),cxp(monster.ry),30,.1,.85);   // 추격전: 뒤쫓는 괴물이 어둠 속에서도 보이게
+  if(endingMode){hole(cxp(orb.x),cxp(orb.y)-4,22,.12,.45);hole(cxp(gateX),cxp(9.5),40,.1,.7)}   // 길잡이 불빛 하나가 주변을 연하게 비춤
   // 불을 끄면 열쇠가 있는 방향(직선)으로 희미한 빛
   const ka=keyPos?Math.atan2(cxp(keyPos.y)-py,cxp(keyPos.x)-px):0,kp=.8+.2*Math.sin(t*2.5);
   if(!on&&keyPos)wedge(fx,px,py,ka,100,.32,[[0,'rgba(0,0,0,'+(.45*kp)+')'],[1,'rgba(0,0,0,0)']]);
   bottles.forEach(b=>{if(b.glow)hole(cxp(b.x),cxp(b.y),22,.15,.85)});
   cx.drawImage(fog,0,0);
+  if(endingMode&&guide.length){   // 길잡이 불빛: 맞는 길을 따라 내 앞에서 둥둥 떠다니는 작은 빛 하나
+    const ox=cxp(orb.x),oy=cxp(orb.y)-6+Math.sin(t*3)*3,pr=.85+.15*Math.sin(t*5);
+    cx.save();cx.globalCompositeOperation='lighter';
+    const g=cx.createRadialGradient(ox,oy,0,ox,oy,13*pr);g.addColorStop(0,'rgba(255,236,190,.55)');g.addColorStop(.35,'rgba(255,200,120,.22)');g.addColorStop(1,'rgba(255,180,90,0)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,13*pr,0,Math.PI*2);cx.fill();
+    cx.fillStyle='rgba(255,248,225,.9)';cx.beginPath();cx.arc(ox,oy,1.5,0,Math.PI*2);cx.fill();cx.restore();
+  }
 
   if(on){
     cx.save();cx.globalCompositeOperation='lighter';
@@ -1413,7 +1719,7 @@ function render(){
   vx.fillStyle='#03040a';vx.fillRect(0,0,view.width,view.height);
   vx.save();vx.translate(view.width/2,view.height/2);vx.scale(zoom,zoom);   // 플레이어 중심으로 확대
   vx.drawImage(full,-px,-py);vx.restore();
-  // 시야가 좁아질 때 플레이어 주변만 남기고 바깥을 동그럗게 까맣게
+  // 시야가 좁아질 때 플레이어 주변만 남기고 바깥을 동그랗게 까맣게
   const vs=Math.max(0,Math.min(1,(zoom-1)/(ZOOM_MAX-1)));
   if(vs>.01){
     const W=view.width,H=view.height,inner=W*(.46-.37*vs),outer=inner+W*(.16-.09*vs);   // 가까울수록 원이 작아짐
@@ -1424,9 +1730,11 @@ function render(){
   if(endingMode&&monster&&state==='play'){const h=hash(Math.floor(t*10));if(h<.07){vx.fillStyle='rgba(220,230,255,.5)';vx.fillRect(0,0,view.width,view.height)}else if(h<.25){vx.fillStyle='rgba(0,0,0,.55)';vx.fillRect(0,0,view.width,view.height)}}   // 바깥: 번쩍 번개
   if(endingMode&&state==='play'){   // 추격전 안내
     const W=view.width,H=view.height;vx.textAlign='center';vx.textBaseline='middle';
-    if(chaseMsgT>0){vx.globalAlpha=Math.min(1,chaseMsgT*1.5);vx.font='bold '+Math.round(W/9)+'px sans-serif';vx.fillStyle='#ff4058';vx.fillText('도망쳐!',W/2,H*.3);vx.globalAlpha=1}
-    if(monster){const left=Math.max(0,cols-2-player.x);vx.font='bold '+Math.round(Math.max(14,W/30))+'px sans-serif';vx.fillStyle='#f1e2bd';vx.fillText('철문까지 '+left+'칸',W/2,H-H*.06)}
+    if(chaseMsgT>0){vx.globalAlpha=Math.min(1,chaseMsgT*1.5);vx.font='bold '+Math.round(chaseMsg==='도망쳐!'?W/9:W/22)+'px sans-serif';vx.fillStyle=chaseMsg==='도망쳐!'?'#ff4058':'#ffd166';vx.fillText(chaseMsg,W/2,H*.3);
+      if(chaseMsg==='도망쳐!'){vx.font='bold '+Math.round(W/28)+'px sans-serif';vx.fillStyle='#ffd27a';vx.fillText('떠다니는 작은 불빛을 따라가!',W/2,H*.3+W/11)}vx.globalAlpha=1}
+    vx.font='bold '+Math.round(Math.max(14,W/30))+'px sans-serif';vx.fillStyle='#f1e2bd';vx.fillText('철문까지 '+gateDist()+'m',W/2,H-H*.06)
   }
+  if(state==='grab')drawGrab();
   if(state==='scare')drawScare();
   if(state==='lift')drawLiftRide(vx,view.width,view.height,liftT);
   mini.parentElement.style.visibility=state==='scare'||state==='lift'?'hidden':'';   // 잡힐 때는 미니맵도 숨김
@@ -1459,13 +1767,14 @@ function updateHud(){
 }
 
 /* ---------- 입력 ---------- */
+addEventListener('pointerdown',e=>{if(state==='grab'&&!e.target.closest('.overlay')){e.preventDefault();e.stopPropagation();struggle()}},true);   // 붙잡혔을 때: 화면이나 버튼을 누르면 연타로 셈
 // e.code로 읽어서 한글 입력 상태에서도 WASD가 동작
 const CODEMAP={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||(e.target.closest&&e.target.closest('dialog'))||document.querySelector('dialog[open]'))return;   // 오락실 기록 창이 떠 있을 때는 게임 키를 막음
   const d=CODEMAP[e.code];
   if(d){e.preventDefault();if(!e.repeat){heldDir=d;tryMove(d[0],d[1])}}
-  else if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggleLight()}
+  else if(e.code==='Space'){e.preventDefault();if(!e.repeat){if(state==='grab')struggle();else toggleLight()}}
   else if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)toggleHide()}
   else if(e.code==='Escape'){
     e.preventDefault();
