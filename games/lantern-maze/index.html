@@ -45,6 +45,7 @@ header p{margin:0;color:var(--dim);text-wrap:balance}
 .keyst{font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:4px;border:1px solid var(--line);color:var(--dim)}
 .timer{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink);padding:2px 8px;border:1px solid var(--line);border-radius:4px}
 .timer::before{content:'⏱ ';}
+.floors .quit{grid-column:1/-1;border-color:var(--blood)!important;color:var(--blood)!important}
 .floors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(100%,360px);margin-top:4px}
 .floors button:disabled{opacity:.35;cursor:not-allowed}
 .floors button:disabled:hover{border-color:var(--line);color:var(--ink)}
@@ -893,6 +894,13 @@ function unlock(i){   // 지금까지 도착한 가장 높은 층을 따로 저�
   try{const v=+localStorage.getItem(UNLOCK)||0;if(i>v)localStorage.setItem(UNLOCK,String(i))}catch(e){}
 }
 unlock(load());   // 예전 저장만 있던 경우에도 그 층까지 열어 둠
+// 게임 끝내기: 모든 소리(배경 웅웅·추격 음악·효과음)를 끄고 멈춤. 다시 시작 버튼을 누르면 소리도 다시 켜짐
+function quitGame(){
+  if(bgm)bgm.stop(.05);heldDir=null;
+  try{if(ac&&ac.state==='running')ac.suspend()}catch(e){}
+  state='ended';document.body.classList.remove('playing');
+  showOverlay('','게임을 끝냈어요','소리도 모두 꺼졌어요.<br>다시 하고 싶으면 아래 버튼을 누르세요.','다시 시작');
+}
 function pauseMenu(){
   state='paused';heldDir=null;if(bgm)bgm.stop(.15);
   const top=unlocked(),here=!tutorialMode&&!endingMode;
@@ -902,9 +910,11 @@ function pauseMenu(){
     btns+='<button type="button" data-floor="'+i+'"'+(open?'':' disabled aria-label="'+(i+1)+'층 (아직 못 감)"')+' class="'+(here&&i===lvl?'cur':'')+'">'+(open?(i+1)+'층'+(done?' ✓':''):'🔒')+'</button>';
   }
   btns+='<button type="button" data-out class="'+(endingMode?'cur':'')+'">바깥 🏃</button>';
+  btns+='<button type="button" data-quit class="quit">게임 끝내기 ⏻</button>';
   showOverlay('','일시정지','걸린 시간 '+fmt(runT)+'<br>'+(TOUCH?'⏸ 버튼을 다시 누르거나 아래 계속하기를 누르면':'Esc를 다시 누르면')+' 이어서 해요. 아래에서 다시 할 단계를 고를 수 있어요.<div class="floors">'+btns+'</div><span class="small">어느 층이든 바로 갈 수 있어요 (✓는 깬 층). 「바깥」은 마지막 추격전이에요. 고르면 목숨 3개로 그 단계 처음부터 하고, 시간은 0부터 다시 재요.</span>'+(TOUCH?'':'<div class="setting"><span>손전등을 마우스로 조종</span><button type="button" class="switch'+(aimByMouse?' on':'')+'" data-aim aria-pressed="'+aimByMouse+'">'+(aimByMouse?'켜짐':'꺼짐')+'</button></div><span class="small">'+(aimByMouse?'마우스가 있는 쪽을 비춰요.':'걸어가는(바라보는) 쪽을 비춰요.')+'</span>'),'계속하기');
 }
 ov.addEventListener('click',e=>{
+  if(e.target.closest('[data-quit]')&&state==='paused'){quitGame();return}
   if(e.target.closest('[data-tut],[data-floor],[data-out]'))document.body.classList.add('playing');
   if(e.target.closest('[data-out]')&&state==='paused'){audio();startDrone();lives=3;runT=0;fromStart=false;buildCorridor();state='play';ov.hidden=true;return}
   if(e.target.closest('[data-aim]')&&state==='paused'){
@@ -921,6 +931,7 @@ function showOverlay(kind,title,text,btn){
 ovBtn.addEventListener('click',()=>{
   audio();startDrone();document.body.classList.add('playing');
   if(state==='win'){lvl=0;save(0);startTutorial()}
+  else if(state==='ended'){audio();state='title';lives=3;runT=0;fromStart=lvl===0;if(lvl===0)startTutorial();else buildLevel()}
   else if(state==='title'){lives=3;runT=0;fromStart=lvl===0;if(lvl===0)startTutorial();else buildLevel()}
   else if(state==='tutdone'){lvl=0;save(0);lives=3;runT=0;fromStart=true;buildLevel()}
   else if(state==='gameover'){lives=3;buildLevel(true)}

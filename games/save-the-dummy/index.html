@@ -1,0 +1,2160 @@
+<!doctype html><html><head><meta charset=utf8>
+<meta name="robots" content="noindex, nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DOUMY 2 더미를 살려라</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* 1편 DOUMY 화면 스타일을 그대로 가져오고, 병원 느낌으로 색만 바꿨어요 */
+:root{
+  --bg:#bfe6dc; --panel:#fffdf6; --fg:#2a1f45; --muted:#6a5d86;
+  --accent:#ff5a7a; --accent-shadow:#c2304f; --purple:#8b5cf6; --mint:#2fbf9b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#15333a; --panel:#241d3a; --fg:#f4f0ff; --muted:#bfb3dc; color-scheme:dark }
+}
+:root[data-theme="dark"]{ --bg:#15333a; --panel:#241d3a; --fg:#f4f0ff; --muted:#bfb3dc; color-scheme:dark }
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%}
+body{height:100%;margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:relative;width:100%;height:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#view{cursor:crosshair}
+#game{position:absolute;inset:0;pointer-events:none}
+canvas:focus{outline:none}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(20,40,50,.42)}
+.overlay.show{display:flex}
+.card{background:var(--panel);color:var(--fg);border-radius:28px;padding:24px 28px 28px;
+  max-width:460px;width:100%;max-height:100%;overflow:auto;text-align:center;
+  border:4px solid var(--mint);box-shadow:0 10px 0 rgba(20,90,80,.35)}
+h1{font-size:clamp(46px,13vw,76px);margin:0;line-height:1;color:var(--mint);
+  text-shadow:4px 4px 0 #ffcf3f;font-weight:400}
+h2{font-size:clamp(28px,8vw,40px);margin:4px 0 8px;font-weight:400}
+.sub{font-size:24px;margin:6px 0 14px;color:var(--accent)}
+.rules{list-style:none;padding:0;margin:0 0 18px;text-align:left;font-size:18px;line-height:1.55}
+.rules li{padding:3px 0}
+.big-emoji{font-size:64px;line-height:1.1}
+.score{font-size:20px;line-height:1.7;margin:8px 0 18px;color:var(--muted)}
+.score b{color:var(--fg);font-weight:400}
+button{font-family:inherit;font-size:24px;padding:12px 34px;border:none;border-radius:999px;
+  background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 5px 0 var(--accent-shadow)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-shadow)}
+button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
+.story-title{font-size:22px;color:var(--accent);margin:0}
+.story-emoji{font-size:88px;line-height:1.1;margin:8px 0 6px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion: reduce){.story-emoji{animation:none}}
+.story-text{font-size:22px;line-height:1.55;margin:6px 0 16px;min-height:3.2em}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:18px}
+.dots span{width:10px;height:10px;border-radius:50%;background:var(--mint);opacity:.25}
+.dots span.on{opacity:1}
+.story-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button.ghost{background:transparent;color:var(--fg);box-shadow:none;border:3px solid var(--mint);font-size:20px;padding:10px 20px}
+button.ghost:active{transform:none;box-shadow:none}
+.maps-label{font-size:20px;margin:0 0 8px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px}
+.maps button{font-size:18px;padding:10px 6px;background:transparent;color:var(--fg);
+  border:3px solid var(--mint);box-shadow:none;border-radius:16px}
+.maps button:active{transform:none;box-shadow:none}
+.maps button.sel{background:var(--mint);color:#fff}
+.mute{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));
+  font-size:22px;padding:6px 14px;background:rgba(42,31,69,.7);box-shadow:none}
+.mute:active{transform:none;box-shadow:none}
+#pauseBtn{right:calc(74px + env(safe-area-inset-right,0px))}
+#setBtn{right:calc(136px + env(safe-area-inset-right,0px));display:none}
+#endBtn{right:calc(198px + env(safe-area-inset-right,0px));display:none;font-size:18px;padding:8px 14px}
+.sens-row{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.sens-row input{flex:1;min-width:0;accent-color:var(--mint);height:28px}
+.sens-row b{font-weight:400;font-size:22px;min-width:2ch;text-align:right;color:var(--accent)}
+.sens-note{font-size:14px;color:var(--muted);margin:0 0 16px;text-align:left}
+.pad{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:2px}
+.pad button{width:56px;height:56px;padding:0;font-size:24px;border-radius:16px;background:rgba(42,31,69,.55);
+  box-shadow:none;touch-action:none;-webkit-touch-callout:none}
+.pad button:active,.pad button.held{transform:none;box-shadow:none;background:rgba(47,191,155,.9)}
+#upBtn{grid-column:2;grid-row:1} #leftBtn{grid-column:1;grid-row:2} #rightBtn{grid-column:3;grid-row:2} #downBtn{grid-column:2;grid-row:3}
+.toolbar{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:none;gap:8px}
+.toolbar.show{display:flex}
+.toolbar button{font-size:17px;padding:6px 10px;background:rgba(42,31,69,.7);box-shadow:none;border:3px solid transparent;
+  touch-action:none;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.15;border-radius:16px}
+.toolbar small{font-size:12px;opacity:.85}
+.toolbar button:active{transform:none;box-shadow:none}
+.toolbar button.sel{border-color:#ffcf3f;background:rgba(47,191,155,.95)}
+@media (max-width:760px){ .toolbar{left:auto;right:calc(10px + env(safe-area-inset-right,0px));transform:none;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  grid-template-columns:1fr 1fr;gap:6px} .toolbar.show{display:grid} .toolbar button{font-size:15px;padding:5px 8px} }
+.nick-label{display:block;font-size:20px;margin:0 0 6px;text-align:left}
+.nick{width:100%;font-family:inherit;font-size:22px;padding:10px 14px;border:3px solid var(--mint);
+  border-radius:14px;background:var(--panel);color:var(--fg);-webkit-user-select:text;user-select:text}
+.nick:focus{outline:4px solid #ffcf3f;outline-offset:1px}
+.nick-err{color:var(--accent);min-height:1.3em;margin:4px 0 10px;font-size:16px;text-align:left}
+.rank{margin:18px 0 0;text-align:left}
+.rank h3{font-size:20px;margin:0 0 8px;font-weight:400;text-align:center}
+.rank ol{list-style:none;margin:0;padding:0}
+.rank li{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px;font-size:18px}
+.rank li:nth-child(odd){background:rgba(47,191,155,.14)}
+.rank li.me{background:rgba(255,207,63,.5)}
+.rank .empty{text-align:center;color:var(--muted);font-size:16px;margin:0}
+.rank-note{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
+#resultScreen .rank{margin:0 0 18px}
+.money{font-size:24px;margin:0 0 12px;color:var(--fg)}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.shop button{font-size:18px;padding:10px 8px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;
+  background:var(--mint);box-shadow:0 4px 0 #1f8f73}
+.shop button .ic{font-size:34px}
+.shop button small{font-size:14px;opacity:.9}
+.shop button:disabled{opacity:.4}
+.shop button.nurse{grid-column:1 / -1;background:#ff8fb1;box-shadow:0 4px 0 #d65f86}
+.shop-msg{min-height:1.4em;color:var(--accent);font-size:17px;margin:0 0 12px}
+.rank-link{margin:16px 0 0;font-size:20px}.rank-link a{color:var(--mint)}
+#resultScreen .rank-link{margin:0 0 18px}
+</style>
+
+<div id="wrap">
+  <canvas id="view" aria-label="1인칭 더미 병원 게임 화면. 화면을 끌거나 마우스로 둘러보고, 더미를 누르면 치료해요."></canvas>
+  <canvas id="game" aria-hidden="true"></canvas>
+  <button class="mute" id="muteBtn" aria-label="배경 음악 켜기/끄기">🔊</button>
+  <button class="mute" id="pauseBtn" aria-label="일시정지 (P키)">⏸</button>
+  <button class="mute" id="setBtn" aria-label="감도 설정">⚙️</button>
+  <button class="mute" id="endBtn" aria-label="게임 종료하고 랭킹에 저장">🏁 게임 종료</button>
+  <div class="pad" id="pad">
+    <button id="upBtn" aria-label="앞으로 걷기">▲</button>
+    <button id="leftBtn" aria-label="왼쪽으로 돌기">↺</button>
+    <button id="rightBtn" aria-label="오른쪽으로 돌기">↻</button>
+    <button id="downBtn" aria-label="뒤로 걷기">▼</button>
+  </div>
+  <div class="toolbar" id="toolBar">
+    <button data-t="0" aria-label="반창고 고르기 (1번 키)"><span>1 🩹 <b class="cnt">5</b></span><small>혹</small></button>
+    <button data-t="1" aria-label="핫팩 고르기 (2번 키)"><span>2 ♨️ <b class="cnt">5</b></span><small>꽁꽁</small></button>
+    <button data-t="2" aria-label="화상 연고 고르기 (3번 키)"><span>3 🧴 <b class="cnt">5</b></span><small>화상</small></button>
+    <button data-t="3" aria-label="해독 물약 고르기 (4번 키)"><span>4 🧪 <b class="cnt">5</b></span><small>배탈</small></button>
+  </div>
+
+  <div class="overlay show" id="titleScreen">
+    <div class="card">
+      <h1>DOUMY 2</h1>
+      <p class="sub">더미를 살려라!</p>
+      <ul class="rules">
+        <li>🩺 아픈 더미 가까이 가서 클릭(스페이스바)으로 치료해요</li>
+        <li>🎒 숫자키 1~4로 약 고르기: 🩹 혹 · ♨️ 꽁꽁 · 🧴 화상 · 🧪 배탈</li>
+        <li>🪙 치료하면 돈을 받아요. 약장(E키)에서 약 2원, 간호사 200원</li>
+        <li>💀 하트 3개를 잃거나, 침대가 꽉 차거나, 약과 돈이 다 떨어지면 끝!</li>
+        <li id="moveRule">🚶 W·S 걷기 · A·D 옆걸음 · 마우스로 둘러보기</li>
+        <li>😈 5일차마다 악당 더미가 찾아와요! 약 도둑 · 심술쟁이 · 아픈 악당 중 하나예요</li>
+        <li>⏸ 일시정지 · ⚙️ 설정 · 🏁 게임 종료(기록 저장)</li>
+      </ul>
+      <p class="maps-label">👀 시점을 골라요</p>
+      <div class="maps viewpick">
+        <button data-view="fp">🙂 1인칭 (내 눈으로)</button>
+        <button data-view="top">🏠 내려다보기</button>
+      </div>
+      <p class="maps-label">🏥 병원을 골라요</p>
+      <div class="maps" id="mapPick">
+        <button data-map="basic" class="sel">🌳 동네 의원</button>
+        <button data-map="city">🏙️ 응급실</button>
+        <button data-map="park">🎡 놀이공원 구급소</button>
+        <button data-map="halloween">🎃 야간 병원</button>
+      </div>
+      <label class="nick-label" for="sensT">🖱️ 둘러보기 감도</label>
+      <div class="sens-row"><span aria-hidden="true">🐢</span><input type="range" id="sensT" min="1" max="10" step="1" value="5"><span aria-hidden="true">🐇</span><b id="sensTVal">5</b></div>
+      <p class="sens-note">숫자가 클수록 마우스·화면 끌기·돌기 버튼이 빨리 돌아요. 게임 중에도 ⚙️ 버튼으로 바꿀 수 있어요</p>
+      <button id="startBtn">진료 시작</button>
+      <p class="rank-link"><a href="../../rank.html?game=save-the-dummy">🏆 오락실 랭킹 보기</a></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="storyScreen">
+    <div class="card">
+      <p class="story-title" id="storyTitle"></p>
+      <div class="story-emoji" id="storyEmoji" aria-hidden="true"></div>
+      <p class="story-text" id="storyText" aria-live="polite"></p>
+      <div class="dots" id="storyDots"></div>
+      <div class="story-btns">
+        <button class="ghost" id="skipBtn">건너뛰기 ⏭️</button>
+        <button id="nextBtn">다음 ▶︎</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="shopScreen">
+    <div class="card">
+      <h2>🛒 약장</h2>
+      <p class="money" id="shopMoney"></p>
+      <div class="shop" id="shopBtns"></div>
+      <p class="shop-msg" id="shopMsg" aria-live="polite"></p>
+      <button id="shopClose">다 샀어요 (E)</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="setScreen">
+    <div class="card">
+      <h2>⚙️ 설정</h2>
+      <label class="nick-label" for="sensP">🖱️ 둘러보기 감도</label>
+      <div class="sens-row"><span aria-hidden="true">🐢</span><input type="range" id="sensP" min="1" max="10" step="1" value="5"><span aria-hidden="true">🐇</span><b id="sensPVal">5</b></div>
+      <p class="sens-note">1은 아주 천천히, 10은 아주 빨리 돌아요. 바꾸면 바로 적용돼요</p>
+      <p class="maps-label" style="text-align:left">👀 시점</p>
+      <div class="maps viewpick">
+        <button data-view="fp">🙂 1인칭</button>
+        <button data-view="top">🏠 내려다보기</button>
+      </div>
+      <button id="setClose">닫고 계속하기</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultScreen">
+    <div class="card">
+      <div class="big-emoji" id="resultEmoji">🏆</div>
+      <h2 id="resultTitle">결과</h2>
+      <p class="score" id="resultText"></p>
+      <p class="rank-link"><a href="../../rank.html?game=save-the-dummy">🏆 오락실 랭킹 보기</a></p>
+      <button id="againBtn">다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+// 1편 같은 만화 느낌: 음영을 3단계로 끊어 칠해요
+if (window.THREE){
+  const gm = new THREE.DataTexture(new Uint8Array([110,110,110, 190,190,190, 255,255,255]), 3, 1, THREE.RGBFormat);
+  gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
+  THREE.MeshLambertMaterial = function(p){ return new THREE.MeshToonMaterial(Object.assign({ gradientMap: gm }, p || {})); };
+}
+const cv = document.getElementById('view');      // 3D 화면 (입력도 여기서 받아요)
+const hud = document.getElementById('game');     // 글자·지도·조준점을 그리는 투명한 화면
+const hudCtx = hud.getContext('2d');
+let ctx = hudCtx;
+const FONT = "Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif";
+let W = 0, H = 0;
+
+/* ---------- 병원 방 (직사각형 맵) ---------- */
+// 게임 속 세상은 가로 1000 x 세로 640 크기예요. 화면 크기에 맞춰 늘리고 줄여요.
+const WW = 1000, WH = 640;
+const WALL = 120, LEFT = 30, RIGHT = 970, BOTTOM = 615;
+const DOOR = { x: 120, y: WALL + 6 };
+const BEDS = [
+  { x: 360, y: 215 }, { x: 560, y: 215 }, { x: 760, y: 215 }, { x: 900, y: 360 },
+  { x: 360, y: 525 }, { x: 560, y: 525 }, { x: 760, y: 525 }, { x: 900, y: 525 }
+];
+const RANGE = 140; // 이만큼 가까이 가야 치료할 수 있어요
+const EYE = 112;   // 의사 선생님 눈높이
+
+let renderer = null, scene = null, camera = null;
+let frontWall = null, docModel = null;
+const docObj = { x: 0, y: 0, isDoc: true, look: { coat: '#ffffff', hair: '#3b2a20' }, state: 'idle', target: null };
+let vmScene = null, vmCamera = null, vmHand = null, vmToolSlot = null, vmTool = -1;   // 화면 앞 내 손
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  hud.width = Math.round(W * dpr); hud.height = Math.round(H * dpr);
+  hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (renderer){ renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / Math.max(1, H); camera.updateProjectionMatrix();
+    if (vmCamera){ vmCamera.aspect = camera.aspect; vmCamera.updateProjectionMatrix(); } }
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- 소리 ---------- */
+let AC = null;
+function audioInit(){
+  if (AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { AC = null; }
+}
+function beep(freq, dur, type){
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch(e) {}
+}
+function tune(notes, gap, type){ notes.forEach((f,i) => setTimeout(() => beep(f, gap/1000*1.6, type), i*gap)); }
+
+/* ---------- 배경 음악 (1편 멜로디를 조금 느리고 부드럽게) ---------- */
+let musicOn = true, musicTimer = null, step = 0;
+const MEL = [523,659,784,659, 880,784,659,0, 698,880,784,698, 659,587,523,0,
+             659,784,1046,784, 880,698,587,0, 784,698,659,587, 523,0,523,0];
+const BASS = [131,131,196,196, 175,175,131,98];
+function note(f, dur, type, vol){
+  if (!AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch(e) {}
+}
+function startMusic(){
+  if (!AC || musicTimer || !musicOn) return;
+  try { if (AC.state === 'suspended') AC.resume(); } catch(e) {}
+  step = 0;
+  musicTimer = setInterval(() => {
+    const m = MEL[step % MEL.length];
+    if (m) note(m, 0.2, 'triangle', 0.04);
+    if (step % 2 === 0){ const b = BASS[(step / 2) % BASS.length]; note(b, 0.3, 'sine', 0.07); }
+    step++;
+  }, 190);
+}
+function stopMusic(){ clearInterval(musicTimer); musicTimer = null; }
+
+/* ---------- 증상과 치료 도구 ---------- */
+// 1편에서 맞은 돌 종류가 그대로 2편의 증상이 돼요
+const SYMS = {
+  bump:   { icon: '🤕', name: '혹',   tool: 0 },  // 일반 돌
+  frozen: { icon: '🥶', name: '꽁꽁', tool: 1 },  // 얼음 돌
+  burn:   { icon: '🥵', name: '화상', tool: 2 },  // 불 돌
+  poison: { icon: '🤢', name: '배탈', tool: 3 }   // 독 돌
+};
+const TOOLS = [
+  { icon: '🩹', name: '반창고',   price: 2 },
+  { icon: '♨️', name: '핫팩',     price: 2 },
+  { icon: '🧴', name: '화상 연고', price: 2 },
+  { icon: '🧪', name: '해독 물약', price: 2 }
+];
+const START_STOCK = 5;   // 처음 약 개수 (종류마다)
+const FEE = 10;          // 증상 하나 고치면 받는 돈
+const NURSE_PRICE = 200, MAX_NURSES = 3;
+const NURSE_BUY = 3; // 간호사가 한 번에 사 오는 약 개수
+const SHOP = { x: 130, y: 520, rx: 55, ry: 400, rw: 150, rh: 115 }; // 약장 위치
+// 착한 더미 몸 색깔 (1편 처음 더미 모양, 과녁과 명암 없음)
+const PALETTES = [
+  { body: '#8f5fff', belly: '#e4d8ff', feet: '#6d3fd6', arm: '#7c4dff' },
+  { body: '#ff7fb0', belly: '#ffe0ec', feet: '#e0508a', arm: '#f0659c' },
+  { body: '#4fb3ff', belly: '#dcf0ff', feet: '#2a86d1', arm: '#3a9de8' },
+  { body: '#3ccfa5', belly: '#d9f7ec', feet: '#1f9e7a', arm: '#2bb98f' },
+  { body: '#ff9d4a', belly: '#ffe8d3', feet: '#de7524', arm: '#f08a36' }
+];
+// 병원마다 자주 오는 환자
+const MAP_SYM = { basic: 'bump', city: 'burn', park: 'frozen', halloween: 'poison' };
+
+/* ---------- 게임 상태 ---------- */
+const game = {
+  state: 'menu', map: 'basic', day: 1, saved: 0, daySaved: 0, misses: 0, dayReached: 0,
+  money: 0, stock: [5, 5, 5, 5], shopOpen: false, nurses: [], view: 'fp', shakeUntil: 0,
+  dumies: [], parts: [], texts: [], marks: [], tool: 0,
+  doc: { x: 200, y: 380, yaw: -Math.PI / 2, pitch: -0.12, face: 1, walkT: 0, tx: null, ty: null, target: null, workT: 0 },
+  t: 0, stateT: 0, spawnT: 0, paused: false, nick: ''
+};
+
+function dayConfig(n){
+  return {
+    target:   3 + n * 2,
+    every:    Math.max(1.5, 5.9 - n * 0.4),
+    patience: Math.max(11, 24 - n * 1.6),
+    beds:     Math.min(8, 3 + n),
+    combo:    n >= 3 ? Math.min(0.6, 0.2 + (n - 3) * 0.1) : 0,
+    syms:     n === 1 ? ['bump', 'frozen'] : ['bump', 'frozen', 'burn', 'poison']
+  };
+}
+
+function startDay(){
+  game.dumies = []; game.parts = []; game.texts = []; game.marks = [];
+  game.daySaved = 0; game.spawnT = 0.6;
+  game.vDone = game.day % 5 !== 0; game.vT = 6;   // 5일차마다 악당 더미
+  BEDS.forEach(b => b.occ = null);
+  Object.assign(game.doc, { x: 200, y: 380, yaw: -Math.PI / 2, pitch: -0.12, tx: null, ty: null, target: null, workT: 0 });
+  buildRoom();
+  game.nurses.forEach((n, i) => Object.assign(n, { x: 250 + i * 40, y: 590, target: null, workT: 0, state: 'idle' }));
+  game.state = 'play'; game.stateT = 0; game.paused = false; setPauseIcon();
+  document.getElementById('toolBar').classList.add('show');
+  document.getElementById('endBtn').style.display = 'block';
+  document.getElementById('setBtn').style.display = 'block';
+  updateToolBar();
+  toast(game.day + '일차 진료 시작!', '#ffffff', 40, 1.6);
+  toast(moveHelp(), '#bff5e3', 22, 3.6);
+  startMusic();
+}
+
+function pickSym(list, not){
+  const fav = MAP_SYM[game.map];
+  const pool = list.concat(list.includes(fav) ? [fav] : []).filter(s => s !== not);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function spawnDumy(){
+  const c = dayConfig(game.day);
+  const free = BEDS.slice(0, c.beds).filter(b => !b.occ);
+  if (!free.length && BEDS.slice(0, c.beds).some(b => b.occ && (b.occ.state === 'heal' || b.occ.state === 'happy'))) return 'wait';
+  if (!free.length){
+    // 침대가 다 찼는데 환자가 또 왔어요 → 게임 오버
+    const d = { x: DOOR.x, y: DOOR.y + 30, sym: [pickSym(c.syms)], state: 'stomp', col: PALETTES[Math.floor(Math.random() * PALETTES.length)],
+                t: 0, face: 1, hop: 1, wobble: 0, bandage: false, pat: 0, patMax: 1, bed: { x: DOOR.x, y: DOOR.y } };
+    game.dumies.push(d);
+    addText3('자리가 없어요!', DOOR.x, DOOR.y + 40, 60, '#ffb3b3', 30, 1.6);
+    toast('병원에 자리가 없어요!', '#ffb3b3', 30, 1.6);
+    lose('full'); return;
+  }
+  const bed = free[Math.floor(Math.random() * free.length)];
+  const s1 = pickSym(c.syms);
+  const sym = [s1];
+  if (Math.random() < c.combo) sym.push(pickSym(c.syms, s1));
+  const d = { x: DOOR.x, y: DOOR.y + 20, bed, sym, fee: sym.length * FEE, state: 'in', pat: c.patience, patMax: c.patience,
+              col: PALETTES[Math.floor(Math.random() * PALETTES.length)], t: 0, healT: 0, face: 1,
+              bandage: false, hop: 0, wobble: Math.random() * 6 };
+  bed.occ = d;
+  if (free.length === 1 && game.daySaved + c.beds < c.target){ toast('⚠️ 침대가 꽉 찼어요! 다음 환자가 오기 전에 치료해요', '#ffd84a', 24, 2.4); beep(520, 0.12, 'square'); }
+  game.dumies.push(d);
+  beep(700, 0.06, 'triangle');
+}
+
+/* ---------- 효과 ---------- */
+// 3D 공간의 (x, 바닥 y) 위 높이 h에 떠오르는 글자
+function addText3(txt, x, y, h, color, size, life){ game.texts.push({ txt, x, z: y, h: h + 70, color, size, life, max: life }); }
+// 화면 가운데 아래에 뜨는 안내 글자 (의사 선생님한테 하는 말)
+function toast(txt, color, size, life){ game.texts.push({ txt, toast: true, color, size, life, max: life }); }
+function burst3(x, y, h, color, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 140;
+    game.parts.push({ x, z: y, h: h + 40, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vh: 120 + Math.random() * 120, life: 0.8, max: 0.8, color, r: 3 + Math.random() * 4, g: 380 });
+  }
+}
+function sparkle3(x, y, h){
+  for (let i = 0; i < 12; i++){
+    game.parts.push({ x: x + (Math.random() - .5) * 50, z: y + (Math.random() - .5) * 30, h: h + 40 + Math.random() * 50, vx: 0, vz: 0, vh: 40 + Math.random() * 40,
+                      life: 0.9, max: 0.9, color: ['#ffcf3f', '#ffffff', '#7ff0d0'][i % 3], r: 2.5 + Math.random() * 3, g: 0, star: true });
+  }
+}
+
+/* ---------- 치료 ---------- */
+function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
+function treatable(d){ return d.state === 'wait' || (d.isVillain && (d.state === 'vin' || d.state === 'vact')); }
+
+/* ---------- 악당 더미 (5일차마다 찾아와요) ---------- */
+// 세 가지가 같은 확률로 나와요: thief 약 도둑 / bully 심술쟁이 / boss 아픈 악당(보스 환자)
+const EVIL = { body: '#3b2a63', belly: '#6a56a0', feet: '#231a3d', arm: '#3b2a63' };
+const VILLAIN_KINDS = ['thief', 'bully', 'boss'];
+const BOSS_FEE = 100;
+function spawnVillain(kind){
+  kind = kind || VILLAIN_KINDS[Math.floor(Math.random() * 3)];
+  const c = dayConfig(game.day);
+  const base = { x: DOOR.x, y: DOOR.y + 20, col: EVIL, evil: true, t: 0, healT: 0, face: 1, bandage: false, hop: 1, wobble: 0, sym: [], pat: 1, patMax: 1 };
+  let d;
+  if (kind === 'boss'){
+    // 아픈 악당: 증상 4개를 다 고쳐 주면 착해지고 큰돈을 내요. 빈 침대가 날 때까지 기다렸다가 들어와요
+    const free = BEDS.slice(0, c.beds).filter(b => !b.occ);
+    if (!free.length) return false;
+    const bed = free[Math.floor(Math.random() * free.length)];
+    const sym = ['bump', 'frozen', 'burn', 'poison'].sort(() => Math.random() - 0.5);
+    d = Object.assign(base, { bed, sym, fee: BOSS_FEE, state: 'in', pat: c.patience * 2.5, patMax: c.patience * 2.5 });
+    bed.occ = d;
+    toast('😈 아픈 악당 더미가 왔어요! 증상 4개를 다 고쳐 주세요', '#ffb3b3', 26, 3.2);
+  } else {
+    d = Object.assign(base, { isVillain: true, kind, hp: 3, acts: 0, actT: 1.2, pend: null, state: 'vin',
+                              tx: kind === 'thief' ? 245 : 500, ty: kind === 'thief' ? 478 : 355 });
+    toast(kind === 'thief' ? '😈 약 도둑 악당 더미! 가까이 가서 3번 쳐서 쫓아내요' : '😈 심술쟁이 악당 더미! 환자를 괴롭혀요. 3번 쳐서 쫓아내요', '#ffb3b3', 26, 3.2);
+  }
+  game.dumies.push(d);
+  game.shakeUntil = game.t + 0.5;
+  tune([196, 185, 175, 147], 140, 'sawtooth');
+  return true;
+}
+function hitVillain(d){
+  game.doc.workT = 0.3; d.hp--; d.hop = 1; game.shakeUntil = game.t + 0.2;
+  burst3(d.x, d.y, 50, '#ffcf3f', 10);
+  if (d.hp <= 0){
+    d.state = 'vflee'; game.money += 20;
+    addText3('으악, 도망가자!', d.x, d.y, 120, '#ffffff', 28, 1.4);
+    addText3('🪙 +20원', d.x, d.y, 150, '#ffd84a', 26, 1.4);
+    tune([523, 659, 784, 1046], 90, 'triangle');
+  } else {
+    addText3('아야! (' + d.hp + '번 더!)', d.x, d.y, 120, '#ffe3e3', 26, 0.9);
+    beep(880, 0.08, 'square');
+  }
+}
+function villainAct(d){
+  d.acts++;
+  if (d.kind === 'thief'){
+    const have = game.stock.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+    if (have.length){
+      const i = have[Math.floor(Math.random() * have.length)];
+      game.stock[i]--; updateToolBar();
+      addText3('크하하! ' + TOOLS[i].icon + ' 훔쳤다!', d.x, d.y, 120, '#ffb3b3', 26, 1.3);
+    } else if (game.money >= 10){
+      game.money -= 10; addText3('크하하! 🪙 10원 훔쳤다!', d.x, d.y, 120, '#ffb3b3', 26, 1.3);
+    } else addText3('훔칠 게 없잖아…', d.x, d.y, 120, '#ffffff', 24, 1.3);
+    beep(180, 0.2, 'sawtooth');
+  } else {
+    // 심술쟁이: 기다리는 환자에게 돌을 던져 증상을 하나 더 만들어요 (환자당 최대 2개)
+    const list = game.dumies.filter(x => x.state === 'wait' && !x.isVillain && !x.evil && x.sym.length < 2);
+    if (list.length){
+      const t = list[Math.floor(Math.random() * list.length)];
+      const pool = dayConfig(game.day).syms.filter(sy => !t.sym.includes(sy));
+      const T = 0.6;
+      game.parts.push({ x: d.x, z: d.y, h: 60, vx: (t.x - d.x) / T, vz: (t.y - d.y) / T, vh: 150, g: 500, life: T, max: T * 4, color: '#8a8f99', r: 7 });
+      d.pend = { t: T, d: t, sym: pool[Math.floor(Math.random() * pool.length)] };
+      addText3('에잇, 받아라!', d.x, d.y, 120, '#ffb3b3', 26, 1.0);
+      beep(520, 0.05, 'square');
+    } else addText3('크하하!', d.x, d.y, 120, '#ffb3b3', 26, 1.0);
+  }
+  if (d.acts >= 5 && d.state === 'vact'){ d.state = 'vflee'; addText3('크하하! 다음에 또 올게!', d.x, d.y, 150, '#ffffff', 26, 1.4); }
+}
+function updateVillain(d, dt){
+  if (d.state === 'vin'){
+    if (moveToward(d, d.tx, d.ty, 150, dt)){ d.state = 'vact'; d.actT = 1.5; }
+  } else if (d.state === 'vact'){
+    if (game.state !== 'play') return;
+    if (d.pend){
+      d.pend.t -= dt;
+      if (d.pend.t <= 0){
+        const t = d.pend.d;
+        if (t.state === 'wait' && t.sym.length < 2 && d.pend.sym){
+          t.sym.push(d.pend.sym); t.fee += FEE; t.hop = 1;
+          addText3('아야! ' + SYMS[d.pend.sym].icon, t.x, t.y, 120, '#ffe3e3', 26, 1.0);
+          beep(300, 0.1, 'square');
+        }
+        d.pend = null;
+      }
+    }
+    d.actT -= dt;
+    if (d.actT <= 0){ d.actT = d.kind === 'thief' ? 2.5 : 4; villainAct(d); }
+  } else if (d.state === 'vflee'){
+    if (moveToward(d, DOOR.x, DOOR.y, 260, dt)) d.gone = true;
+  }
+}
+function treat(d){
+  const doc = game.doc;
+  doc.target = null; doc.tx = doc.ty = null;
+  doc.face = d.x >= doc.x ? 1 : -1;
+  if (!treatable(d)) return;
+  if (d.isVillain){ hitVillain(d); return; }
+  const need = SYMS[d.sym[0]].tool;
+  if (game.stock[game.tool] <= 0){
+    toast(TOOLS[game.tool].icon + ' 다 떨어졌어요! 약장에서 사요', '#ffe3e3', 22, 1.1);
+    beep(220, 0.12, 'square'); return;
+  }
+  game.stock[game.tool]--; updateToolBar();
+  doc.workT = 0.35;
+  if (game.tool === need){
+    d.state = 'heal'; d.healT = 0.7;
+    sparkle3(d.x, d.y, 40);
+    beep(880, 0.08, 'triangle'); setTimeout(() => beep(1175, 0.1, 'triangle'), 90);
+  } else {
+    d.pat = Math.max(0.5, d.pat - 3);
+    addText3('앗, 그게 아니에요! ' + SYMS[d.sym[0]].icon, d.x, d.y, 110, '#ffe3e3', 24, 1.0);
+    beep(220, 0.15, 'square'); game.shakeUntil = game.t + 0.25;
+  }
+}
+function nearestPatient(){
+  let best = null, bd = 1e9;
+  for (const d of game.dumies){
+    if (!treatable(d)) continue;
+    const k = dist(d, game.doc);
+    if (k < bd){ bd = k; best = d; }
+  }
+  return best && bd <= RANGE ? best : null;
+}
+function finishHeal(d){
+  d.sym.shift();
+  if (d.sym[0] === undefined){}
+  if (d.sym.length){
+    d.state = 'wait'; d.pat = Math.min(d.patMax, d.pat + 5);
+    addText3('하나 나았다! 하나 더!', d.x, d.y, 110, '#ffffff', 22, 1.0);
+  } else {
+    d.state = 'happy'; d.t = 1.3;
+    if (d.evil){
+      // 다 나은 악당 더미는 착한 더미가 돼요
+      d.evil = false; d.col = PALETTES[0];
+      const m = models.get(d); if (m){ disposeModel(m); models.delete(d); }
+      addText3('악당 더미가 착해졌어요! 💜', d.x, d.y, 185, '#ffffff', 28, 1.8);
+    }
+    game.saved++; game.daySaved++;
+    game.money += d.fee;
+    for (let i = 0; i < d.fee / FEE; i++) game.parts.push({ coin: true, x: d.x + (i - 0.5) * 14, z: d.y, h: 110, vx: (i - 0.5) * 30, vz: 0, vh: 150, life: 1.2, max: 1.2, g: 220, r: 6 });
+    addText3('크하하 고마워!', d.x, d.y, 115, '#fff4b0', 28, 1.3);
+    addText3('🪙 +' + d.fee + '원', d.x, d.y, 150, '#ffd84a', 26, 1.4);
+    burst3(d.x, d.y, 50, '#ff8fb1', 14);
+    tune([659, 784, 1046], 90, 'triangle');
+  }
+}
+
+/* ---------- 입력: 클릭/드래그/마우스로 둘러보기 ---------- */
+let drag = null;
+function locked(){ return document.pointerLockElement === cv; }
+function exitLock(){ try { if (locked()) document.exitPointerLock(); } catch(_) {} }
+/* ---------- 시점 고르기: 1인칭 / 내려다보기 ---------- */
+function isTop(){ return game.view === 'top'; }
+function moveHelp(){
+  const small = W < 760;
+  if (isTop()) return small ? '◀▲▼▶ 버튼으로 걷기 · 더미를 눌러 치료' : 'WASD·화살표로 걷기 · 더미 클릭(스페이스바)으로 치료';
+  return small ? '▲▼ 걷기 · ↺↻ 돌기 · 화면 끌어서 둘러보기' : 'W·S 걷기 · A·D 옆걸음 · 마우스로 둘러보기';
+}
+function setView(v){
+  game.view = v === 'top' ? 'top' : 'fp';
+  document.querySelectorAll('.viewpick button').forEach(b => b.classList.toggle('sel', b.dataset.view === game.view));
+  document.getElementById('moveRule').textContent = '🚶 ' + moveHelp();
+  const lb = document.getElementById('leftBtn'), rb = document.getElementById('rightBtn');
+  lb.textContent = isTop() ? '◀' : '↺'; rb.textContent = isTop() ? '▶' : '↻';
+  lb.setAttribute('aria-label', isTop() ? '왼쪽으로 걷기' : '왼쪽으로 돌기'); rb.setAttribute('aria-label', isTop() ? '오른쪽으로 걷기' : '오른쪽으로 돌기');
+  if (isTop()) exitLock(); else game.doc.pitch = -0.12;
+  try { localStorage.setItem('doumy2-view', game.view); } catch(_) {}
+}
+document.querySelectorAll('.viewpick button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+{ let v = 'fp'; try { v = localStorage.getItem('doumy2-view') || 'fp'; } catch(_) {} setView(v); }
+
+/* ---------- 둘러보기 감도 (1~10, 기본 5) ---------- */
+let sens = 5;
+try { const v = parseInt(localStorage.getItem('doumy2-sens'), 10); if (v >= 1 && v <= 10) sens = v; } catch(_) {}
+function sensMul(){ return 0.25 + (sens - 1) * (1.75 / 9); }   // 1 → 0.25배, 5 → 1배, 10 → 2배
+function setSens(v){
+  sens = Math.max(1, Math.min(10, v | 0));
+  for (const id of ['sensT', 'sensP']){ document.getElementById(id).value = sens; document.getElementById(id + 'Val').textContent = sens; }
+  try { localStorage.setItem('doumy2-sens', String(sens)); } catch(_) {}
+}
+['sensT', 'sensP'].forEach(id => document.getElementById(id).addEventListener('input', e => setSens(+e.target.value)));
+setSens(sens);
+let setFromPlay = false;
+document.getElementById('setBtn').onclick = () => {
+  audioInit();
+  if (game.state !== 'play' || game.shopOpen) return;
+  setFromPlay = !game.paused; pauseGame(); show('setScreen');
+  document.getElementById('sensP').focus();
+};
+function closeSettings(){
+  if (!document.getElementById('setScreen').classList.contains('show')) return;
+  show(null); grabFocus();
+  if (setFromPlay) resume();
+}
+document.getElementById('setClose').onclick = closeSettings;
+function look(dx, dy){
+  const doc = game.doc, m = sensMul();
+  doc.yaw -= dx * 0.0028 * m;
+  doc.pitch = Math.max(-0.7, Math.min(0.55, doc.pitch - dy * 0.0022 * m));
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); grabFocus(); audioInit();
+  if (game.paused){ resume(); return; }
+  if (game.state === 'win' && game.stateT > 1.0){ nextDay(); return; }
+  if (game.state === 'lose' && game.stateT > 1.4){ afterLose(); return; }
+  if (game.state !== 'play') return;
+  if (locked()){ onAim(0, 0); return; }          // 마우스 잠금 중이면 가운데 조준점으로
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, mouse: e.pointerType === 'mouse' };
+  try { cv.setPointerCapture(e.pointerId); } catch(_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (locked()){ if (game.state === 'play' && !game.paused && !isTop()) look(e.movementX || 0, e.movementY || 0); return; }
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+  if (game.state === 'play' && !game.paused && !isTop()) look(dx * 1.8, dy * 1.8);
+});
+function endDrag(e, tap){
+  if (!drag || drag.id !== e.pointerId) return;
+  const wasTap = tap && drag.moved < 10, mouse = drag.mouse; drag = null;
+  if (!wasTap || game.state !== 'play') return;
+  const r = cv.getBoundingClientRect();
+  onAim(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  // 컴퓨터에서는 클릭하면 마우스를 잠가서, 마우스만 움직여도 둘러볼 수 있어요 (Esc로 풀기)
+  if (mouse && !isTop() && cv.requestPointerLock && game.state === 'play' && !game.shopOpen){
+    try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch(_) {}
+  }
+}
+cv.addEventListener('pointerup', e => endDrag(e, true));
+cv.addEventListener('pointercancel', e => endDrag(e, false));
+
+// 화면의 한 점을 눌렀을 때 그 방향에 있는 더미나 약장을 찾아요
+function onAim(nx, ny){
+  if (!renderer) return;
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const targets = [];
+  for (const [ent, m] of models) if (game.dumies.includes(ent) && treatable(ent)) targets.push(m.root, m.bubble);
+  if (cabinetMesh) targets.push(cabinetMesh);
+  const hits = ray.intersectObjects(targets, true);
+  if (!hits.length){ const a = isTop() ? null : aimedPatient(); if (a) treat(a); return; }
+  let o = hits[0].object;
+  while (o && !o.userData.ent && o !== cabinetMesh) o = o.parent;
+  if (!o) return;
+  if (o === cabinetMesh){
+    if (nearShop()) openShop(); else toast('약장까지 걸어가요!', '#ffffff', 24, 0.9);
+    return;
+  }
+  const d = o.userData.ent;
+  if (dist(d, game.doc) <= RANGE) treat(d);
+  else { toast('더 가까이 걸어가요!', '#ffffff', 24, 0.9); beep(300, 0.06, 'triangle'); }
+}
+// 가운데 조준점이 가리키는, 치료할 수 있는 더미
+function aimedPatient(){
+  const doc = game.doc, fx = -Math.sin(doc.yaw), fy = -Math.cos(doc.yaw);
+  let best = null, ba = 0.5;
+  for (const d of game.dumies){
+    if (!treatable(d)) continue;
+    const dx = d.x - doc.x, dy = d.y - doc.y, k = Math.hypot(dx, dy);
+    if (k > RANGE) continue;
+    const a = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dy * fy) / (k || 1))));
+    if (a < ba){ ba = a; best = d; }
+  }
+  return best;
+}
+
+/* ---------- 이동 (버튼 + 키보드) ---------- */
+const touchHeld = { u: new Set(), d: new Set(), l: new Set(), r: new Set(), tl: new Set(), tr: new Set() };
+const keyHeld = { u: false, d: false, l: false, r: false, tl: false, tr: false };
+function held(k){ return keyHeld[k] || touchHeld[k].size > 0; }
+function bindMove(id, key){
+  const b = document.getElementById(id);
+  const refresh = () => b.classList.toggle('held', touchHeld[key].size > 0);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); audioInit(); grabFocus(); resume();
+    touchHeld[key].add(e.pointerId);
+    try { b.setPointerCapture(e.pointerId); } catch(_) {}
+    refresh();
+  });
+  const off = e => { touchHeld[key].delete(e.pointerId); refresh(); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, off));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+bindMove('upBtn', 'u'); bindMove('downBtn', 'd'); bindMove('leftBtn', 'tl'); bindMove('rightBtn', 'tr');
+// e.code를 쓰면 한글 입력 상태에서도 키가 제대로 인식돼요 (1편에서 고친 방법)
+// W·S 앞뒤, A·D 옆걸음, ← → 몸 돌리기
+const KEYS = { ArrowLeft: 'tl', KeyA: 'l', ArrowRight: 'tr', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
+const HANGUL = { 'ㅁ': 'l', 'ㅇ': 'r', 'ㅈ': 'u', 'ㄴ': 'd' };
+function typing(e){ const t = e.target; return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable || (t.closest && t.closest('dialog')))) || !!document.querySelector('dialog[open]'); }   // 오락실 기록 창이 떠 있을 때는 게임 키를 막음
+function keyOf(e){
+  if (KEYS[e.code]) return KEYS[e.code];
+  if (KEYS[e.key]) return KEYS[e.key];
+  if (HANGUL[e.key]) return HANGUL[e.key];
+  const k = (e.key || '').toLowerCase();
+  return { a: 'l', d: 'r', w: 'u', s: 'd' }[k] || ({ 37: 'tl', 39: 'tr', 38: 'u', 40: 'd' }[e.keyCode] || null);
+}
+window.addEventListener('keydown', e => {
+  if (typing(e)) return;
+  if (document.getElementById('setScreen').classList.contains('show')){
+    if (e.key === 'Escape' || e.code === 'KeyP'){ e.preventDefault(); closeSettings(); }
+    return;
+  }
+  if (game.shopOpen){
+    const sn = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[e.code];
+    const n2 = sn !== undefined ? sn : { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
+    if (n2 !== undefined){ e.preventDefault(); buy(n2); }
+    else if (e.code === 'Digit5' || e.code === 'Numpad5' || e.key === '5'){ e.preventDefault(); hireNurse(); }
+    else if (e.code === 'KeyE' || e.key === 'e' || e.key === 'E' || e.key === 'ㄷ' || e.key === 'Escape' || e.code === 'Space'){ e.preventDefault(); closeShop(); }
+    return;
+  }
+  if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E' || e.key === 'ㄷ') && game.state === 'play' && !game.paused){
+    e.preventDefault();
+    if (nearShop()) openShop();
+    else toast('약장 앞에서 E키를 눌러요', '#ffffff', 22, 0.8);
+    return;
+  }
+  const k = keyOf(e);
+  if (k){ keyHeld[k] = true; e.preventDefault(); resume(); return; }
+  if (e.code === 'Space' || e.key === ' '){
+    e.preventDefault();
+    if (game.state === 'win' && game.stateT > 1.0){ nextDay(); return; }
+    if (game.state === 'lose' && game.stateT > 1.4){ afterLose(); return; }
+    if (game.state !== 'play' || game.paused) return;
+    const d = aimedPatient() || nearestPatient();
+    if (d) treat(d);
+    else toast('가까이 가야 치료할 수 있어요', '#ffffff', 22, 0.8);
+    return;
+  }
+  if (e.code === 'KeyP' || e.key === 'p' || e.key === 'P' || e.key === 'ㅔ' || e.key === 'Escape'){
+    if (game.state === 'play'){ e.preventDefault(); togglePause(); }
+    return;
+  }
+  const num = { Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1, Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3 }[e.code];
+  const n = num !== undefined ? num : { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
+  if (n !== undefined && game.state === 'play'){ e.preventDefault(); selectTool(n); }
+}, true);
+window.addEventListener('keyup', e => { if (typing(e)) return; const k = keyOf(e); if (k) keyHeld[k] = false; }, true);
+cv.tabIndex = -1;
+function grabFocus(){ try { window.focus(); cv.focus({ preventScroll: true }); } catch(_) {} }
+
+function releaseAll(){
+  for (const k of ['u', 'd', 'l', 'r', 'tl', 'tr']){ keyHeld[k] = false; touchHeld[k].clear(); }
+  document.querySelectorAll('.pad button').forEach(b => b.classList.remove('held'));
+}
+function setPauseIcon(){ document.getElementById('pauseBtn').textContent = game.paused ? '▶︎' : '⏸'; }
+function pauseGame(){
+  if (game.state === 'play' && !game.paused){ game.paused = true; stopMusic(); releaseAll(); setPauseIcon(); exitLock(); }
+}
+function resume(){
+  if (!game.paused) return;
+  game.paused = false; last = performance.now(); setPauseIcon();
+  if (game.state === 'play') startMusic();
+}
+function togglePause(){ if (game.paused) resume(); else pauseGame(); }
+document.getElementById('pauseBtn').onclick = () => { audioInit(); togglePause(); grabFocus(); };
+window.addEventListener('blur', () => { pauseGame(); releaseAll(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ releaseAll(); stopMusic(); } else if (game.state === 'play' && !game.paused) startMusic(); });
+
+/* ---------- 도구 고르기 ---------- */
+function selectTool(n){
+  game.tool = n; updateToolBar();
+  beep(600 + n * 80, 0.05, 'square');
+  toast(TOOLS[n].icon + ' ' + TOOLS[n].name, '#ffffff', 22, 0.6);
+}
+function updateToolBar(){
+  document.querySelectorAll('#toolBar button').forEach(b => {
+    const i = +b.dataset.t;
+    b.classList.toggle('sel', i === game.tool);
+    b.querySelector('.cnt').textContent = game.stock[i];
+    b.style.opacity = game.stock[i] > 0 ? '' : '.5';
+  });
+}
+document.querySelectorAll('#toolBar button').forEach(b => b.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioInit(); resume(); selectTool(+b.dataset.t); grabFocus();
+}));
+
+/* ---------- 약장 (상점) ---------- */
+// 약장(가로 55~205, 세로 440~515) 어느 쪽에서든 가까이 서면 열 수 있어요
+function nearShop(){
+  const dx = Math.max(55 - game.doc.x, 0, game.doc.x - 205), dy = Math.max(440 - game.doc.y, 0, game.doc.y - 515);
+  return Math.hypot(dx, dy) < 75;
+}
+function openShop(){
+  game.shopOpen = true; releaseAll(); stopMusic(); exitLock();
+  document.getElementById('shopMsg').textContent = '';
+  renderShop(); show('shopScreen');
+  beep(880, 0.06, 'triangle');
+}
+function closeShop(){
+  if (!game.shopOpen) return;
+  game.shopOpen = false; show(null); grabFocus(); last = performance.now();
+  if (game.state === 'play') startMusic();
+  checkBroke();
+}
+function renderShop(){
+  document.getElementById('shopMoney').textContent = '🪙 내 돈: ' + game.money + '원';
+  const box = document.getElementById('shopBtns'); box.textContent = '';
+  TOOLS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = '<span class="ic"></span><span></span><small></small>';
+    b.children[0].textContent = t.icon;
+    b.children[1].textContent = (i + 1) + '. ' + t.name + ' ' + t.price + '원';
+    b.children[2].textContent = '가진 개수 ' + game.stock[i] + '개';
+    b.disabled = game.money < t.price;
+    b.setAttribute('aria-label', t.name + ' 사기, ' + t.price + '원 (' + (i + 1) + '번 키)');
+    b.onclick = () => buy(i);
+    box.appendChild(b);
+  });
+  const nb = document.createElement('button'); nb.className = 'nurse';
+  nb.innerHTML = '<span class="ic">👩‍⚕️</span><span></span><small></small>';
+  nb.children[1].textContent = '5. 간호사 고용 ' + NURSE_PRICE + '원';
+  nb.children[2].textContent = '고용한 간호사 ' + game.nurses.length + ' / ' + MAX_NURSES + '명';
+  nb.disabled = game.money < NURSE_PRICE || game.nurses.length >= MAX_NURSES;
+  nb.setAttribute('aria-label', '간호사 고용하기, ' + NURSE_PRICE + '원 (5번 키)');
+  nb.onclick = hireNurse;
+  box.appendChild(nb);
+}
+const NURSE_LOOK = [
+  { coat: '#ffc2d6', hair: '#3b2a20', name: '간호사 1' },
+  { coat: '#c8f0e4', hair: '#7a4a2a', name: '간호사 2' },
+  { coat: '#d9ccff', hair: '#2a2a40', name: '간호사 3' }
+];
+function hireNurse(){
+  const msg = document.getElementById('shopMsg');
+  if (game.nurses.length >= MAX_NURSES){ msg.textContent = '간호사는 ' + MAX_NURSES + '명까지만 고용할 수 있어요'; beep(220, 0.12, 'square'); return; }
+  if (game.money < NURSE_PRICE){ msg.textContent = '돈이 모자라요! 간호사는 ' + NURSE_PRICE + '원이에요'; beep(220, 0.12, 'square'); return; }
+  game.money -= NURSE_PRICE;
+  const i = game.nurses.length;
+  game.nurses.push({ x: SHOP.x + 120, y: SHOP.y + 40, face: 1, walkT: 0, target: null, workT: 0, state: 'idle', look: NURSE_LOOK[i] });
+  msg.textContent = '👩‍⚕️ 간호사가 왔어요! (' + game.nurses.length + '/' + MAX_NURSES + ')';
+  tune([784, 988, 1175], 90, 'triangle');
+  renderShop();
+}
+function buy(i){
+  const t = TOOLS[i], msg = document.getElementById('shopMsg');
+  if (game.money < t.price){ msg.textContent = '돈이 모자라요! ' + t.name + '은 ' + t.price + '원이에요'; beep(220, 0.12, 'square'); return; }
+  game.money -= t.price; game.stock[i]++;
+  msg.textContent = t.icon + ' ' + t.name + ' 1개 샀어요!';
+  beep(1046, 0.07, 'triangle');
+  renderShop(); updateToolBar();
+}
+document.getElementById('shopClose').onclick = closeShop;
+// 약도 다 떨어지고, 살 돈도 없으면 끝
+function checkBroke(){
+  if (game.state !== 'play') return;
+  const syms = dayConfig(game.day).syms;
+  const usable = syms.some(s => game.stock[SYMS[s].tool] > 0);
+  const cheapest = Math.min(...syms.map(s => TOOLS[SYMS[s].tool].price));
+  const healing = game.dumies.some(d => d.state === 'heal');
+  if (!usable && game.money < cheapest && !healing) lose('broke');
+}
+
+/* ---------- 하루 끝 / 게임 끝 ---------- */
+function winDay(){
+  game.state = 'win'; game.stateT = 0; game.dayReached = game.day;
+  tune([523, 659, 784, 1046], 120, 'triangle');
+}
+function nextDay(){ game.day++; startDay(); }
+const END_MSG = {
+  hearts: { big: '❤️ 하트가 다 없어졌어요', line: '더미 3명이 화가 나서 집에 갔어요 💔' },
+  full:   { big: '병원이 꽉 찼어요!', line: '침대가 다 찼는데 환자가 또 왔어요 🛏️' },
+  broke:  { big: '약도 돈도 없어요 💸', line: '약도 돈도 다 떨어졌어요 💸' },
+  quit:   { big: '진료 마침', line: '🏁 게임을 종료하고 기록을 저장했어요' }
+};
+function lose(reason){
+  if (game.state !== 'play') return;
+  game.endReason = reason || 'broke';
+  game.state = 'lose'; game.stateT = 0;
+  stopMusic(); releaseAll();
+  tune([392, 330, 262, 196], 160, 'sawtooth');
+}
+
+/* ---------- 최고 기록 & 오락실 랭킹 ---------- */
+// claude.ai 버전의 게임 안 닉네임·TOP 5/10 랭킹(이 기기 + 아티팩트 db) 대신 오락실 랭킹(lib/5rak.js)을 써요
+function getBest(){ try { return +localStorage.getItem('doumy2-best') || 0; } catch(e){ return 0; } }
+function saveBest(n){ try { localStorage.setItem('doumy2-best', String(n)); } catch(e){} }
+function endGame(){
+  if (game.state !== 'play' && game.state !== 'win' && game.state !== 'lose') return;
+  if (game.shopOpen){ game.shopOpen = false; }
+  if (game.state === 'play' || !game.endReason) game.endReason = 'quit';
+  stopMusic(); releaseAll(); game.paused = false; setPauseIcon();
+  afterLose();
+}
+document.getElementById('endBtn').onclick = () => { audioInit(); endGame(); };
+function afterLose(){
+  exitLock();
+  game.state = 'menu';
+  document.getElementById('toolBar').classList.remove('show');
+  document.getElementById('endBtn').style.display = 'none';
+  document.getElementById('setBtn').style.display = 'none';
+  const saved = game.saved, days = game.dayReached, best = getBest(), isNew = saved > best;
+  if (isNew) saveBest(saved);
+  document.getElementById('resultEmoji').textContent = isNew ? '🏆' : (saved > 0 ? '💜' : '😢');
+  document.getElementById('resultTitle').textContent = isNew ? '새 기록!' : (game.endReason === 'quit' ? '진료 마침' : '진료 끝');
+  const t = document.getElementById('resultText'); t.textContent = '';
+  const b1 = document.createElement('b'); b1.textContent = '의사';
+  const b2 = document.createElement('b'); b2.textContent = saved + '명';
+  const b3 = document.createElement('b'); b3.textContent = days + '일';
+  t.append(b1, ' 선생님은 착한 더미 ', b2, '을 살리고 ', b3, '을 버텼어요!');
+  t.append(document.createElement('br'), (END_MSG[game.endReason] || END_MSG.broke).line);
+  game.endReason = '';
+  show('resultScreen');
+  if (window.FiveRak) FiveRak.submitScore(saved);   // 오락실 랭킹: 살린 착한 더미 수 (0명이어도 기록 창이 떠서 별명을 만들고 랭킹에 남겨요)
+}
+function show(id){
+  ['titleScreen', 'storyScreen', 'shopScreen', 'setScreen', 'resultScreen'].forEach(s => document.getElementById(s).classList.toggle('show', s === id));
+}
+document.querySelectorAll('#mapPick button').forEach(b => b.addEventListener('click', () => {
+  game.map = b.dataset.map;
+  document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('sel', x === b));
+  buildRoom();
+}));
+
+/* ---------- 시작 이야기 (개과천선한 더미) ---------- */
+const PLACES = { basic: '🌳 동네 의원', city: '🏙️ 큰 병원 응급실', park: '🎡 놀이공원 구급소', halloween: '🎃 한밤중 야간 병원' };
+function storySlides(){
+  const place = PLACES[game.map] || PLACES.basic;
+  return [
+    ['👾', '1편에서 돌에 맞고 쓰러진 대마왕 더미들. "우리가 왜 그렇게 못되게 굴었을까…"'],
+    ['💜', '더미들은 잘못을 뉘우치고, 착하고 귀여운 원래 모습으로 돌아왔어요.'],
+    ['🤕', '그런데 혹이 나고, 꽁꽁 얼고, 배도 아파요! 더미들이 ' + place + '에 줄을 섰어요.'],
+    ['🩺', '의사 선생님 출동! 착한 더미들을 모두 살려라!']
+  ];
+}
+let storyIdx = 0;
+const storyEl = document.getElementById('storyScreen');
+function renderStory(){
+  const sl = storySlides(), s = sl[storyIdx];
+  document.getElementById('storyTitle').textContent = '더미를 살려라 · ' + (PLACES[game.map] || '');
+  const em = document.getElementById('storyEmoji');
+  em.textContent = s[0]; em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+  document.getElementById('storyText').textContent = s[1];
+  document.getElementById('storyDots').innerHTML = sl.map((_, i) => '<span class="' + (i === storyIdx ? 'on' : '') + '"></span>').join('');
+  document.getElementById('nextBtn').textContent = storyIdx === sl.length - 1 ? '진료 시작! 🩺' : '다음 ▶︎';
+  beep(660, 0.05, 'triangle');
+}
+function openStory(){ storyIdx = 0; show('storyScreen'); renderStory(); document.getElementById('nextBtn').focus(); }
+function nextStory(){ if (storyIdx < 3){ storyIdx++; renderStory(); } else finishStory(); }
+function finishStory(){
+  if (!storyEl.classList.contains('show')) return;
+  show(null); grabFocus(); startDay();
+}
+document.getElementById('nextBtn').onclick = nextStory;
+document.getElementById('skipBtn').onclick = finishStory;
+window.addEventListener('keydown', e => {
+  if (typing(e)) return;
+  if (e.key === 'Escape' && storyEl.classList.contains('show')){ e.preventDefault(); finishStory(); }
+});
+
+document.getElementById('startBtn').onclick = () => {
+  audioInit();
+  game.day = 1; game.saved = 0; game.misses = 0; game.dayReached = 0; game.tool = 0;
+  game.money = 0; game.stock = [START_STOCK, START_STOCK, START_STOCK, START_STOCK]; game.shopOpen = false; game.nurses = [];
+  openStory();
+};
+document.getElementById('againBtn').onclick = () => { show('titleScreen'); };
+const muteBtn = document.getElementById('muteBtn');
+muteBtn.onclick = () => {
+  audioInit();
+  musicOn = !musicOn;
+  muteBtn.textContent = musicOn ? '🔊' : '🔇';
+  if (!musicOn) stopMusic(); else if (game.state === 'play' && !game.paused) startMusic();
+};
+
+/* ---------- 업데이트 ---------- */
+function moveToward(o, tx, ty, sp, dt){
+  const dx = tx - o.x, dy = ty - o.y, k = Math.hypot(dx, dy);
+  if (k < 3) return true;
+  const m = Math.min(k, sp * dt);
+  o.x += dx / k * m; o.y += dy / k * m;
+  if (Math.abs(dx) > 2) o.face = dx > 0 ? 1 : -1;
+  return k - m < 3;
+}
+// 침대와 약장은 지나갈 수 없어요
+function blocked(x, y){
+  const R = 22;
+  for (const b of BEDS) if (x > b.x - 68 - R && x < b.x + 68 + R && y > b.y - 52 - R && y < b.y + 26 + R) return true;
+  if (x > 55 - R && x < 205 + R && y > 440 - R && y < 515 + R) return true;
+  return false;
+}
+function updateDoc(dt){
+  const doc = game.doc, SP = 250, TURN = 2.3 * (0.5 + sensMul() * 0.5);
+  doc.workT = Math.max(0, doc.workT - dt);
+  const top = isTop();
+  if (!top){
+    if (held('tl')) doc.yaw += TURN * dt;
+    if (held('tr')) doc.yaw -= TURN * dt;
+  }
+  const f = (held('u') ? 1 : 0) - (held('d') ? 1 : 0);
+  const sd = top ? ((held('r') || held('tr')) ? 1 : 0) - ((held('l') || held('tl')) ? 1 : 0) : (held('r') ? 1 : 0) - (held('l') ? 1 : 0);
+  let moving = false;
+  if (f || sd){
+    // 내려다보기: 화면 방향 그대로 걸어요. 1인칭: 보는 방향 기준으로 걸어요
+    if (top) doc.yaw = Math.atan2(-sd, f);
+    const fx = top ? 0 : -Math.sin(doc.yaw), fy = top ? -1 : -Math.cos(doc.yaw);   // 앞쪽
+    const rx = top ? 1 : Math.cos(doc.yaw), ry = top ? 0 : -Math.sin(doc.yaw);     // 오른쪽
+    let vx = fx * f + rx * sd, vy = fy * f + ry * sd;
+    const k = Math.hypot(vx, vy); vx /= k; vy /= k;
+    const nx = Math.max(LEFT + 25, Math.min(RIGHT - 25, doc.x + vx * SP * dt));
+    const ny = Math.max(WALL + 30, Math.min(BOTTOM + 5, doc.y + vy * SP * dt));
+    if (!blocked(nx, doc.y)) doc.x = nx;
+    if (!blocked(doc.x, ny)) doc.y = ny;
+    moving = true;
+  }
+  doc.walkT = moving ? doc.walkT + dt : 0;
+}
+/* ---------- 간호사 ---------- */
+function claimed(d, me){ return game.nurses.some(n => n !== me && n.target === d); }
+function updateNurse(n, dt){
+  n.workT = Math.max(0, n.workT - dt);
+  const t = n.target;
+  if (t && !(t.state === 'wait' && game.stock[SYMS[t.sym[0]].tool] > 0)) n.target = null;
+  if (n.state === 'shop'){
+    const tool = n.buyTool, price = TOOLS[tool].price;
+    if (game.stock[tool] > 0 || game.money < price){ n.state = 'idle'; n.buyTool = null; return; }
+    if (moveToward(n, 240, 470, 170, dt)){
+      n.face = -1; n.walkT = 0;
+      n.buyT = (n.buyT || 0) + dt; n.workT = 0.3;
+      if (n.buyT >= 0.8){
+        const qty = Math.min(NURSE_BUY, Math.floor(game.money / price));
+        game.money -= qty * price; game.stock[tool] += qty; updateToolBar();
+        addText3('🛒 ' + TOOLS[tool].icon + ' ' + qty + '개 샀어요 (-' + qty * price + '원)', n.x, n.y, 125, '#ffd84a', 22, 1.3);
+        beep(1046, 0.07, 'triangle');
+        n.state = 'idle'; n.buyTool = null; n.buyT = 0;
+      }
+    } else n.walkT += dt;
+    return;
+  }
+  if (n.state === 'work'){
+    if (!n.target){ n.state = 'idle'; return; }
+    n.workT2 -= dt;
+    if (n.workT2 <= 0){
+      const d = n.target, need = SYMS[d.sym[0]].tool;
+      game.stock[need]--; updateToolBar();
+      d.state = 'heal'; d.healT = 0.7;
+      sparkle3(d.x, d.y, 40); beep(988, 0.07, 'triangle');
+      addText3(TOOLS[need].icon, n.x, n.y, 115, '#ffffff', 26, 0.7);
+      n.target = null; n.state = 'idle';
+    }
+    n.walkT = 0; return;
+  }
+  if (!n.target){
+    let best = null, bd = 1e9;
+    for (const d of game.dumies){
+      if (d.state !== 'wait' || claimed(d, n) || game.stock[SYMS[d.sym[0]].tool] <= 0) continue;
+      const k = dist(d, n); if (k < bd){ bd = k; best = d; }
+    }
+    n.target = best;
+    // 고칠 수 있는 환자가 없으면, 모자란 약이 있는지 보고 사러 가요
+    if (!best){
+      for (const d of game.dumies){
+        if (d.state !== 'wait') continue;
+        const tool = SYMS[d.sym[0]].tool;
+        if (game.stock[tool] > 0 || game.money < TOOLS[tool].price) continue;
+        if (game.nurses.some(o => o !== n && o.state === 'shop' && o.buyTool === tool)) continue;
+        n.state = 'shop'; n.buyTool = tool; n.buyT = 0;
+        addText3(TOOLS[tool].icon + ' 사 올게요!', n.x, n.y, 125, '#ffffff', 20, 1.0);
+        return;
+      }
+    }
+  }
+  if (n.target){
+    const d = n.target, side = n.x < d.x ? -1 : 1;
+    if (moveToward(n, d.x + side * 70, d.y + 8, 150, dt)){
+      n.state = 'work'; n.workT2 = 1.3; n.workT = 1.3; n.face = d.x >= n.x ? 1 : -1;
+    }
+    n.walkT += dt;
+  } else {
+    // 할 일이 없으면 약장 옆에서 기다려요
+    const i = game.nurses.indexOf(n);
+    if (!moveToward(n, 250 + i * 40, 590, 120, dt)) n.walkT += dt; else n.walkT = 0;
+  }
+}
+
+function updateDumy(d, dt){
+  d.t -= dt; d.hop = Math.max(0, d.hop - dt * 3);
+  if (d.isVillain){ updateVillain(d, dt); return; }
+  if (d.state === 'in'){
+    if (moveToward(d, d.bed.x, d.bed.y, 170, dt)){ d.state = 'wait'; d.hop = 1; }
+  } else if (d.state === 'wait'){
+    if (game.state === 'play') d.pat -= dt;
+    if (d.pat <= 0){
+      d.state = 'angry'; d.t = 0.9; d.bed.occ = null;
+      game.misses++;
+      addText3('흥! 집에 갈래! 💔', d.x, d.y, 115, '#ffb3b3', 26, 1.2);
+      beep(196, 0.3, 'sawtooth'); game.shakeUntil = game.t + 0.4;
+      if (game.misses >= 3) lose('hearts');
+    }
+  } else if (d.state === 'heal'){
+    d.healT -= dt;
+    if (d.healT <= 0){
+      if (d.sym[0] === 'bump') d.bandage = true;
+      finishHeal(d);
+    }
+  } else if (d.state === 'happy'){
+    d.hop = Math.max(d.hop, Math.abs(Math.sin(game.t * 9)));
+    if (d.t <= 0){ d.state = 'leave'; d.bed.occ = null; }
+  } else if (d.state === 'angry'){
+    if (d.t <= 0) d.state = 'stomp';
+  } else if (d.state === 'leave' || d.state === 'stomp'){
+    if (moveToward(d, DOOR.x, DOOR.y, d.state === 'leave' ? 190 : 230, dt)) d.gone = true;
+  }
+}
+function update(dt){
+  game.t += dt; game.stateT += dt;
+  if (game.shopOpen) return;
+  if (game.state === 'play'){
+    updateDoc(dt);
+    game.nurses.forEach(n => updateNurse(n, dt));
+    if (!game.vDone){ game.vT -= dt; if (game.vT <= 0){ if (spawnVillain()) game.vDone = true; else game.vT = 1; } }
+    const c = dayConfig(game.day);
+    const active = game.dumies.filter(d => d.state === 'in' || d.state === 'wait' || d.state === 'heal').length;
+    game.spawnT -= dt;
+    if (game.spawnT <= 0 && game.daySaved + active < c.target){
+      game.spawnT = spawnDumy() === 'wait' ? 0.4 : c.every * (0.75 + Math.random() * 0.5);
+    }
+    if (game.daySaved >= c.target && !game.dumies.some(d => d.state === 'in' || d.state === 'wait' || d.state === 'heal')) winDay();
+    else checkBroke();
+  }
+  for (const d of game.dumies) updateDumy(d, dt);
+  game.dumies = game.dumies.filter(d => !d.gone);
+  for (const p of game.parts){ p.x += p.vx * dt; p.z += p.vz * dt; p.h += p.vh * dt; p.vh -= p.g * dt; p.life -= dt; }
+  game.parts = game.parts.filter(p => p.life > 0);
+  for (const t of game.texts){ if (!t.toast) t.h += 30 * dt; t.life -= dt; }
+  game.texts = game.texts.filter(t => t.life > 0);
+  for (const m of game.marks) m.t -= dt;
+  game.marks = game.marks.filter(m => m.t > 0);
+}
+
+/* ---------- 그리기 도구 ---------- */
+function circ(x, y, r){ ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function ell(x, y, rx, ry){ ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+function rrect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); }
+function bigText(txt, x, y, size, fill, stroke){
+  ctx.font = size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = stroke || '#2a1f45';
+  ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+}
+function emoji(e, x, y, size){
+  ctx.font = size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y);
+}
+
+/* ---------- 병원 방 그리기 ---------- */
+const THEMES = {
+  basic:     { out: '#cdeedd', wall: '#a8e0c8', wallLine: '#8fd1b5', floorA: '#e9cfa6', floorB: '#dfc196', sign: '동네 의원', signBg: '#2fbf9b', deco: ['🪴', '🪴', '🧸'] },
+  city:      { out: '#cfe0f2', wall: '#e8f1fb', wallLine: '#c9dcf0', floorA: '#d9dee6', floorB: '#cbd2dc', sign: '응급실', signBg: '#e5484d', deco: ['🚑', '🧯', '🩻'] },
+  park:      { out: '#ffe1ec', wall: '#ffffff', wallLine: '#ff7a9a', floorA: '#fff1c4', floorB: '#ffe6a0', sign: '놀이공원 구급소', signBg: '#ff5a7a', deco: ['🎈', '🎠', '🍦'] },
+  halloween: { out: '#2a1e44', wall: '#4b3a74', wallLine: '#3d2e61', floorA: '#3a3350', floorB: '#2f2944', sign: '야간 병원', signBg: '#ff8a1f', deco: ['🎃', '🕯️', '🦇'] }
+};
+/* ---------- 3D 병원 방 ---------- */
+let roomGroup = null, cabinetMesh = null;
+const sprites = new Map();   // 더미·간호사 → 3D 그림판
+function texFrom(w, h, paint){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function lambert(color, map){ return new THREE.MeshLambertMaterial(map ? { map } : { color }); }
+function addBox(w, h, d, m, x, y, z){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); roomGroup.add(me); return me; }
+function addPlane(w, h, m, x, y, z, ry){ const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(x, y, z); me.rotation.y = ry || 0; roomGroup.add(me); return me; }
+function labelTex(text, bg, fg, w, h, size){
+  return texFrom(w, h, g => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = fg; g.font = size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2);
+  });
+}
+function emojiSprite(e, size, x, y, z){
+  const t = texFrom(128, 128, g => { g.font = '100px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true }));
+  sp.scale.set(size, size, 1); sp.position.set(x, y, z); roomGroup.add(sp); return sp;
+}
+/* ---------- 3D 소품 만들기 ---------- */
+function mesh(geo, mat, x, y, z, parent){ const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(m); return m; }
+function L(c, extra){ return new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra || {})); }
+function B(c, extra){ return new THREE.MeshBasicMaterial(Object.assign({ color: c }, extra || {})); }
+// 치료 도구 4가지 (손에 들거나 약장 위에 놓여요). 크기는 약 20
+function makeTool(i){
+  const g = new THREE.Group();
+  if (i === 0){          // 반창고
+    mesh(new THREE.BoxGeometry(24, 2, 8), L('#f2c79a'), 0, 0, 0, g);
+    mesh(new THREE.BoxGeometry(8, 2.6, 8.2), L('#e3ae78'), 0, 0, 0, g);
+    for (const x of [-8, -5, 5, 8]) mesh(new THREE.SphereGeometry(0.7, 6, 4), L('#c98f5a'), x, 1.1, 0, g);
+  } else if (i === 1){   // 핫팩
+    mesh(new THREE.BoxGeometry(16, 4, 20), L('#ff6a4a'), 0, 0, 0, g);
+    mesh(new THREE.BoxGeometry(12, 4.4, 2), L('#ffffff'), 0, 0, -3, g);
+    mesh(new THREE.BoxGeometry(12, 4.4, 2), L('#ffffff'), 0, 0, 3, g);
+  } else if (i === 2){   // 화상 연고 (튜브)
+    const tube = mesh(new THREE.CylinderGeometry(3.6, 4.2, 18, 14), L('#f4f7ff'), 0, 0, 0, g); tube.rotation.z = Math.PI / 2;
+    const band = mesh(new THREE.CylinderGeometry(4.25, 4.25, 4, 14), L('#ff9d4a'), -2, 0, 0, g); band.rotation.z = Math.PI / 2;
+    const cap = mesh(new THREE.CylinderGeometry(2.2, 2.2, 4, 10), L('#ff9d4a'), 11, 0, 0, g); cap.rotation.z = Math.PI / 2;
+  } else {               // 해독 물약 (병)
+    mesh(new THREE.SphereGeometry(7, 16, 12), L('#e8fbff', { transparent: true, opacity: 0.45 }), 0, 0, 0, g);
+    mesh(new THREE.SphereGeometry(5.8, 14, 10), L('#7ccf55'), 0, -0.8, 0, g);
+    mesh(new THREE.CylinderGeometry(2.4, 2.8, 6, 10), L('#e8fbff', { transparent: true, opacity: 0.6 }), 0, 8, 0, g);
+    mesh(new THREE.CylinderGeometry(2.6, 2.4, 3, 10), L('#9a6a3a'), 0, 12, 0, g);
+  }
+  return g;
+}
+// 장식품 (병원마다 달라요). 바닥에 놓이는 높이 약 50
+const decoAnims = [];
+function makeDeco(kind){
+  const g = new THREE.Group();
+  if (kind === '🪴'){
+    mesh(new THREE.CylinderGeometry(14, 10, 22, 16), L('#c86b3c'), 0, 11, 0, g);
+    mesh(new THREE.CylinderGeometry(14.5, 14.5, 3, 16), L('#a9562c'), 0, 22, 0, g);
+    [[0, 38, 0, 12], [-9, 32, 4, 9], [9, 34, -3, 10], [3, 48, 2, 8]].forEach(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 10, 8), L('#4caf50'), x, y, z, g));
+  } else if (kind === '🧸'){
+    const fur = L('#c98a4b'), light = L('#f1d1a8');
+    mesh(new THREE.SphereGeometry(13, 14, 10), fur, 0, 13, 0, g);
+    mesh(new THREE.SphereGeometry(7, 10, 8), light, 0, 12, 10, g);
+    mesh(new THREE.SphereGeometry(10, 14, 10), fur, 0, 32, 0, g);
+    for (const sx of [-1, 1]){ mesh(new THREE.SphereGeometry(4, 8, 6), fur, sx * 7.5, 40, 0, g); mesh(new THREE.SphereGeometry(4.5, 8, 6), fur, sx * 12, 14, 4, g); mesh(new THREE.SphereGeometry(1.4, 6, 4), L('#2a1f45'), sx * 3.5, 34, 9, g); }
+    mesh(new THREE.SphereGeometry(3.6, 8, 6), light, 0, 30, 9, g);
+  } else if (kind === '🚑'){
+    mesh(new THREE.BoxGeometry(56, 26, 28), L('#ffffff'), 0, 19, 0, g);
+    mesh(new THREE.BoxGeometry(56.4, 5, 28.4), L('#e5484d'), 0, 16, 0, g);
+    mesh(new THREE.BoxGeometry(14, 14, 28.2), L('#bfe7ff'), 20, 24, 0, g);
+    mesh(new THREE.BoxGeometry(6, 4, 6), L('#4f8bff'), 0, 34, 0, g);
+    for (const x of [-18, 18]) for (const z of [-14, 14]){ const w = mesh(new THREE.CylinderGeometry(6, 6, 4, 14), L('#2a2a33'), x, 6, z, g); w.rotation.x = Math.PI / 2; }
+  } else if (kind === '🧯'){
+    mesh(new THREE.CylinderGeometry(8, 8, 36, 16), L('#e5484d'), 0, 18, 0, g);
+    mesh(new THREE.SphereGeometry(8, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), L('#e5484d'), 0, 36, 0, g);
+    mesh(new THREE.BoxGeometry(4, 6, 4), L('#2a2a33'), 0, 45, 0, g);
+    mesh(new THREE.BoxGeometry(12, 2, 3), L('#2a2a33'), 4, 48, 0, g);
+    mesh(new THREE.BoxGeometry(14, 10, 1), L('#ffffff'), 0, 20, 8, g);
+  } else if (kind === '🩻'){
+    mesh(new THREE.CylinderGeometry(2, 2, 40, 8), L('#9aa7b8'), 0, 20, 0, g);
+    mesh(new THREE.CylinderGeometry(12, 12, 3, 16), L('#9aa7b8'), 0, 1.5, 0, g);
+    mesh(new THREE.BoxGeometry(40, 32, 4), L('#2a2a33'), 0, 56, 0, g);
+    mesh(new THREE.BoxGeometry(34, 26, 1), B('#cfe8ff'), 0, 56, 2.2, g);
+    for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(14, 2, 0.6), B('#ffffff'), 0, 48 + i * 5, 3, g);
+    mesh(new THREE.BoxGeometry(2, 22, 0.6), B('#ffffff'), 0, 56, 3, g);
+  } else if (kind === '🎈'){
+    [['#ff5a7a', -10, 70], ['#4fb3ff', 6, 82], ['#ffcf3f', 14, 66]].forEach(([c, x, y], i) => {
+      const bl = mesh(new THREE.SphereGeometry(9, 14, 10), L(c), x, y, 0, g); bl.scale.y = 1.2;
+      const str = mesh(new THREE.CylinderGeometry(0.4, 0.4, y - 8, 4), L('#888888'), x / 2, (y - 8) / 2, 0, g); str.rotation.z = Math.atan2(x / 2, y) * -1;
+      decoAnims.push(t => { bl.position.y = y + Math.sin(t * 2 + i) * 2; });
+    });
+    mesh(new THREE.BoxGeometry(8, 4, 8), L('#9a6a3a'), 0, 2, 0, g);
+  } else if (kind === '🎠'){
+    mesh(new THREE.CylinderGeometry(24, 24, 5, 20), L('#ffcf3f'), 0, 2.5, 0, g);
+    mesh(new THREE.CylinderGeometry(1.6, 1.6, 50, 8), L('#d9b44a'), 0, 27, 0, g);
+    const roof = mesh(new THREE.ConeGeometry(28, 14, 20), L('#ff5a7a'), 0, 58, 0, g);
+    const horse = new THREE.Group(); g.add(horse);
+    mesh(new THREE.BoxGeometry(18, 9, 7), L('#ffffff'), 0, 0, 0, horse);
+    mesh(new THREE.BoxGeometry(6, 10, 6), L('#ffffff'), 9, 6, 0, horse);
+    mesh(new THREE.BoxGeometry(7, 3, 7.2), L('#ff9fc0'), 10, 11, 0, horse);
+    horse.position.set(16, 26, 0);
+    decoAnims.push(t => { g.rotation.y = t * 0.6; horse.position.y = 26 + Math.sin(t * 3) * 4; roof.rotation.y = 0; });
+  } else if (kind === '🍦'){
+    mesh(new THREE.ConeGeometry(10, 34, 16), L('#e0a15a'), 0, 17, 0, g).rotation.x = Math.PI;
+    mesh(new THREE.SphereGeometry(11, 14, 10), L('#ffc0d9'), 0, 38, 0, g);
+    mesh(new THREE.SphereGeometry(9, 14, 10), L('#fff4d6'), 0, 50, 0, g);
+    mesh(new THREE.SphereGeometry(3, 8, 6), L('#e5484d'), 0, 60, 0, g);
+  } else if (kind === '🎃'){
+    const pk = L('#ff8a1f');
+    for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const s2 = mesh(new THREE.SphereGeometry(11, 12, 10), pk, Math.cos(a) * 6, 13, Math.sin(a) * 6, g); s2.scale.set(0.8, 1, 0.8); }
+    mesh(new THREE.CylinderGeometry(2, 2.5, 7, 8), L('#4a7a2a'), 0, 27, 0, g);
+    const eyeM = B('#ffe066');
+    for (const sx of [-1, 1]) mesh(new THREE.ConeGeometry(2.6, 4, 3), eyeM, sx * 5, 16, 15, g);
+    mesh(new THREE.BoxGeometry(10, 2.4, 1), eyeM, 0, 9, 15.5, g);
+  } else if (kind === '🕯️'){
+    mesh(new THREE.CylinderGeometry(10, 12, 4, 16), L('#9aa7b8'), 0, 2, 0, g);
+    mesh(new THREE.CylinderGeometry(5, 5, 26, 14), L('#fff6e0'), 0, 17, 0, g);
+    const fl = mesh(new THREE.ConeGeometry(2.6, 8, 10), B('#ffcf3f'), 0, 35, 0, g);
+    decoAnims.push(t => { fl.scale.set(1, 1 + Math.sin(t * 13) * 0.15, 1); });
+  } else if (kind === '🦇'){
+    const bat = new THREE.Group(); g.add(bat);
+    const dk = L('#2a2140');
+    mesh(new THREE.SphereGeometry(5, 10, 8), dk, 0, 0, 0, bat);
+    const wings = [-1, 1].map(sx => { const w = new THREE.Group(); w.position.x = sx * 4; bat.add(w); mesh(new THREE.BoxGeometry(14, 1, 9), dk, sx * 7, 0, 0, w); return w; });
+    for (const sx of [-1, 1]) mesh(new THREE.SphereGeometry(1, 6, 4), B('#ff4d4d'), sx * 2, 1, 4.5, bat);
+    decoAnims.push(t => { wings[0].rotation.z = Math.sin(t * 14) * 0.6; wings[1].rotation.z = -Math.sin(t * 14) * 0.6;
+      bat.position.set(Math.cos(t * 0.8) * 40, 160 + Math.sin(t * 1.7) * 10, Math.sin(t * 0.8) * 40); bat.rotation.y = -t * 0.8; });
+  }
+  return g;
+}
+// 말풍선 속 증상 아이콘 (3D)
+// 말풍선 속 증상 아이콘: 납작한 2D 그림 (🤕 🥶 🥵 🤢)
+const symTexCache = {};
+function makeSymIcon(sym){
+  if (!symTexCache[sym]) symTexCache[sym] = texFrom(128, 128, g => {
+    g.font = '104px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SYMS[sym].icon, 64, 72);
+  });
+  const ic = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshBasicMaterial({ map: symTexCache[sym], transparent: true, alphaTest: 0.05 }));
+  return ic;
+}
+function roundRectShape(w, h, r, tail){
+  const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  sh.moveTo(x + r, y);
+  if (tail){ sh.lineTo(-6, y); sh.lineTo(0, y - 9); sh.lineTo(6, y); }
+  sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+  sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+  sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+  return sh;
+}
+const bubbleGeoCache = {};
+function bubbleGeo(w, border){
+  const k = w + (border ? 'b' : '');
+  if (!bubbleGeoCache[k]){
+    const pad = border ? 3 : 0;
+    bubbleGeoCache[k] = new THREE.ExtrudeGeometry(roundRectShape(w + pad * 2, 38 + pad * 2, 12 + pad, true), { depth: border ? 3 : 4, bevelEnabled: false });
+  }
+  return bubbleGeoCache[k];
+}
+function makeBubble(d){
+  const g = new THREE.Group(); g.userData.ent = d;
+  const borderMat = B('#2a1f45'), panelMat = B('#ffffff');
+  const border = mesh(bubbleGeo(46, true), borderMat, 0, 0, -1.5, g);
+  const panel = mesh(bubbleGeo(46, false), panelMat, 0, 0, 0, g);
+  const icons = new THREE.Group(); icons.position.set(0, 1, 4.6); g.add(icons);
+  const gaugeBg = mesh(new THREE.BoxGeometry(64, 8, 3), B('#3a2f55'), 0, -34, 0, g);
+  const gaugeFill = mesh(new THREE.BoxGeometry(60, 5, 3.6), B('#3ddc97'), 0, -34, 0.4, g);
+  const spark = mesh(new THREE.OctahedronGeometry(5), B('#ffd84a'), 32, 14, 4, g);
+  return { g, border, panel, borderMat, panelMat, icons, gaugeFill, spark, key: '' };
+}
+function updateBubble(b, d, near){
+  const key = d.sym.join(',');
+  if (key !== b.key){
+    while (b.icons.children.length){ const c = b.icons.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    const w = 46 + (d.sym.length - 1) * 34;
+    b.border.geometry = bubbleGeo(w, true); b.panel.geometry = bubbleGeo(w, false);
+    d.sym.forEach((sy, i) => {
+      const ic = makeSymIcon(sy); ic.position.x = -w / 2 + 23 + i * 34;
+      if (i > 0){ ic.scale.setScalar(0.75); ic.traverse(o => { if (o.material){ o.material.transparent = true; o.material.opacity = 0.5; } }); }
+      b.icons.add(ic);
+    });
+    b.key = key;
+  }
+  b.borderMat.color.set(near ? '#ffb000' : '#2a1f45');
+  b.panelMat.color.set(near ? '#fff6c9' : '#ffffff');
+  const f = Math.max(0.001, d.pat / d.patMax);
+  b.gaugeFill.scale.x = f; b.gaugeFill.position.x = -30 * (1 - f);
+  b.gaugeFill.material.color.set(f > 0.5 ? '#3ddc97' : f > 0.25 ? '#ffcf3f' : '#ff4d4d');
+  b.spark.visible = d.state === 'heal'; b.spark.rotation.y = game.t * 6;
+}
+
+// 1편 캐릭터처럼 진한 외곽선 두르기
+function addOutline(obj, w){
+  const list = [];
+  obj.traverse(o => { if (o.isMesh && !o.userData.outline && o.geometry && !/Plane|Circle|Extrude/.test(o.geometry.type) && !(o.material && (o.material.transparent || o.material.map))) list.push(o); });
+  for (const o of list){
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const ol = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: '#2a1f45', side: THREE.BackSide }));
+    ol.userData.outline = true; ol.scale.setScalar(1 + w / Math.max(4, o.geometry.boundingSphere.radius)); o.add(ol);
+  }
+}
+function init3D(){
+  if (!window.THREE){ return; }
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch(e){ renderer = null; return; }
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(72, 1, 4, 3000);
+  camera.rotation.order = 'YXZ';
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a0, 1.05));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.4); sun.position.set(300, 700, 500); scene.add(sun);
+  renderer.autoClear = false;
+  initViewModel();
+  buildRoom(); resize();
+}
+function buildRoom(){
+  if (!scene) return;
+  if (roomGroup){
+    scene.remove(roomGroup);
+    roomGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  }
+  roomGroup = new THREE.Group(); scene.add(roomGroup);
+  const th = THEMES[game.map] || THEMES.basic;
+  scene.background = new THREE.Color(th.out);
+  const WH3 = 240, Z0 = WALL, Z1 = BOTTOM + 20, RW = RIGHT - LEFT, RD = Z1 - Z0;
+  const cx = (LEFT + RIGHT) / 2, cz = (Z0 + Z1) / 2;
+  // 바닥 (2D 때와 같은 체크무늬 타일)
+  const ft = texFrom(256, 256, g => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ g.fillStyle = (i + j) % 2 ? th.floorA : th.floorB; g.fillRect(i * 64, j * 64, 64, 64); } });
+  ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(RW / 248, RD / 248);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), lambert(null, ft));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); roomGroup.add(floor);
+  // 천장
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshBasicMaterial({ color: game.map === 'halloween' ? '#2a2140' : '#f4f6f2' }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WH3, cz); roomGroup.add(ceil);
+  // 벽 (아래쪽 띠 무늬)
+  const wallTex = (wide) => {
+    const t = texFrom(256, 128, g => {
+      g.fillStyle = th.wall; g.fillRect(0, 0, 256, 128);
+      g.fillStyle = th.wallLine;
+      if (game.map === 'park'){ for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 32, 128); }
+      else g.fillRect(0, 104, 256, 24);
+    });
+    t.wrapS = THREE.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(wide / 240)), 1); return t;
+  };
+  addPlane(RW, WH3, lambert(null, wallTex(RW)), cx, WH3 / 2, Z0, 0);
+  frontWall = addPlane(RW, WH3, lambert(null, wallTex(RW)), cx, WH3 / 2, Z1, Math.PI);
+  addPlane(RD, WH3, lambert(null, wallTex(RD)), LEFT, WH3 / 2, cz, Math.PI / 2);
+  addPlane(RD, WH3, lambert(null, wallTex(RD)), RIGHT, WH3 / 2, cz, -Math.PI / 2);
+  // 입구 문
+  addBox(110, 180, 8, lambert('#8a5a35'), DOOR.x, 90, Z0 + 4);
+  addPlane(90, 165, lambert(null, labelTex('입구', '#b07a4a', '#ffffff', 128, 220, 40)), DOOR.x, 86, Z0 + 8.5, 0);
+  // 간판과 창문
+  const signW = Math.max(240, th.sign.length * 34 + 90);
+  addPlane(signW, 58, lambert(null, labelTex('✚ ' + th.sign, th.signBg, '#ffffff', 512, 112, 56)), WW / 2 + 60, 185, Z0 + 2, 0);
+  addPlane(120, 80, lambert(game.map === 'halloween' ? '#1a1230' : '#bfe7ff'), 875, 150, Z0 + 2, 0);
+  if (game.map === 'halloween') mesh(new THREE.SphereGeometry(18, 20, 14), B('#ffe9a8'), 875, 152, Z0 + 4, roomGroup);
+  // 침대
+  const open = game.state === 'menu' ? 4 : dayConfig(game.day).beds;
+  BEDS.forEach((b, i) => {
+    const on = i < open, z = b.y - 16;
+    addBox(136, 26, 82, lambert('#9aa7b8'), b.x, 13, z);
+    addBox(126, 12, 72, lambert('#ffffff'), b.x, 32, z);
+    addBox(126, 6, 40, lambert(on ? '#9fd8ff' : '#c7ccd4'), b.x, 40, z + 16);
+    addBox(60, 10, 22, lambert('#ffffff'), b.x, 42, z - 23);
+    addBox(136, 50, 6, lambert('#9aa7b8'), b.x, 25, z - 40);
+  });
+  // 약장
+  cabinetMesh = addBox(150, 90, 72, lambert('#ffffff'), 130, 45, 477);
+  addBox(152, 10, 74, lambert('#2fbf9b'), 130, 95, 477);
+  addPlane(110, 40, lambert(null, labelTex('약장', '#ffffff', '#2a1f45', 220, 80, 48)), 130, 55, 477 + 37, 0);
+  addPlane(110, 40, lambert(null, labelTex('약장', '#ffffff', '#2a1f45', 220, 80, 48)), 130, 55, 477 - 37, Math.PI);       // 뒤쪽
+  addPlane(64, 40, lambert(null, labelTex('약장', '#ffffff', '#2a1f45', 128, 80, 44)), 205.6, 55, 477, Math.PI / 2);        // 병원 안쪽을 보는 옆면
+  [0, 1, 2, 3].forEach(i => { const tl = makeTool(i); tl.position.set(82 + i * 32, i === 3 ? 108 : 104, 477); tl.rotation.y = 0.4 - i * 0.25; roomGroup.add(tl); });
+  // 장식
+  addOutline(roomGroup, 1.6);
+  decoAnims.length = 0;
+  [[th.deco[0], 240, Z0 + 30, 0.3], [th.deco[1], 935, 590, -2.4], [th.deco[2], 62, 592, 2.3]].forEach(([k, x, z, ry]) => {
+    const dg = makeDeco(k); dg.position.set(x, 0, z); dg.rotation.y = ry; roomGroup.add(dg);
+  });
+}
+init3D();
+/* ---------- 착한 더미 (1편 처음 디자인, 과녁·명암 없음) ---------- */
+function drawDumy(d){
+  const r = 34, P = d.col;
+  const sick = d.state === 'wait' || d.state === 'in' || d.state === 'heal';
+  const sym = sick ? d.sym[0] : null;
+  const happy = d.state === 'happy' || d.state === 'leave';
+  const angry = d.state === 'angry' || d.state === 'stomp';
+  let shake = 0;
+  if (sym === 'frozen') shake = Math.sin(game.t * 45) * 2;
+  if (angry) shake = Math.sin(game.t * 30) * 2;
+  const walking = d.state === 'in' || d.state === 'leave' || d.state === 'stomp' || d.state === 'vin' || d.state === 'vflee';
+  const lift = (walking ? Math.abs(Math.sin(game.t * 10 + d.wobble)) * 8 : 0) + d.hop * 14;
+  // 그림자
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(d.x, d.y, r * 0.95, r * 0.25);
+  ctx.save();
+  ctx.translate(d.x + shake, d.y - r - lift);
+  ctx.scale(d.face < 0 ? -1 : 1, 1);
+  // 뿔
+  ctx.fillStyle = '#ffcf3f';
+  ctx.beginPath(); ctx.moveTo(-0.55 * r, -0.7 * r); ctx.lineTo(-0.4 * r, -1.25 * r); ctx.lineTo(-0.2 * r, -0.85 * r); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0.2 * r, -0.85 * r); ctx.lineTo(0.4 * r, -1.25 * r); ctx.lineTo(0.55 * r, -0.7 * r); ctx.fill();
+  // 발
+  ctx.fillStyle = P.feet; ell(-0.45 * r, 0.95 * r, 0.28 * r, 0.14 * r); ell(0.45 * r, 0.95 * r, 0.28 * r, 0.14 * r);
+  // 팔
+  const armUp = happy ? -0.7 + Math.sin(game.t * 12) * 0.25 : (angry ? -0.1 : 0.35);
+  ctx.strokeStyle = P.arm; ctx.lineWidth = 0.18 * r; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.85 * r, 0.05 * r); ctx.lineTo(-1.2 * r, (0.05 + armUp) * r); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.85 * r, 0.05 * r); ctx.lineTo(1.2 * r, (0.05 + armUp) * r); ctx.stroke();
+  // 몸
+  let body = P.body;
+  if (sym === 'poison') body = '#7ccf55';
+  if (angry) body = P.body;
+  ctx.fillStyle = body; ell(0, 0, r, r * 1.02);
+  ctx.fillStyle = P.belly; ell(-0.05 * r, 0.35 * r, 0.58 * r, 0.52 * r);
+  // 증상 모습
+  if (sym === 'frozen'){
+    ctx.fillStyle = 'rgba(200,240,255,.55)'; ell(0, 0, r * 1.02, r * 1.04);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    rrect(-0.8 * r, 0.55 * r, 0.32 * r, 0.32 * r, 3); rrect(0.5 * r, 0.6 * r, 0.3 * r, 0.3 * r, 3); rrect(0.55 * r, -0.4 * r, 0.24 * r, 0.24 * r, 3);
+  }
+  if (sym === 'burn'){
+    ctx.fillStyle = 'rgba(70,40,40,.45)'; ell(0.45 * r, -0.05 * r, 0.22 * r, 0.16 * r); ell(-0.6 * r, 0.3 * r, 0.18 * r, 0.13 * r);
+    ctx.fillStyle = 'rgba(255,90,60,.35)'; ell(0, 0, r, r * 1.02);
+  }
+  if (angry){ ctx.fillStyle = 'rgba(255,60,60,.28)'; ell(0, 0, r, r * 1.02); }
+  // 눈
+  const ex1 = -0.38 * r, ex2 = 0.12 * r, ey = -0.38 * r, er = 0.2 * r;
+  ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = 0.07 * r; ctx.lineCap = 'round';
+  if (happy){
+    for (const ex of [ex1, ex2]){ ctx.beginPath(); ctx.arc(ex, ey + er * 0.4, er * 0.7, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  } else if (d.state === 'heal'){
+    for (const ex of [ex1, ex2]){ ctx.beginPath(); ctx.moveTo(ex - er * .7, ey); ctx.lineTo(ex + er * .7, ey); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = '#ffffff'; circ(ex1, ey, er); circ(ex2, ey, er);
+    ctx.fillStyle = '#2a1f45'; circ(ex1 - er * 0.2, ey + er * 0.15, er * 0.5); circ(ex2 - er * 0.2, ey + er * 0.15, er * 0.5);
+    ctx.fillStyle = '#ffffff'; circ(ex1 - er * 0.05, ey - er * 0.05, er * 0.18); circ(ex2 - er * 0.05, ey - er * 0.05, er * 0.18);
+    ctx.beginPath();
+    if (angry){
+      ctx.moveTo(ex1 - er, ey - er * 1.3); ctx.lineTo(ex1 + er * .8, ey - er * .8);
+      ctx.moveTo(ex2 - er * .8, ey - er * .8); ctx.lineTo(ex2 + er, ey - er * 1.3);
+    } else {
+      // 아파서 처진 눈썹
+      ctx.moveTo(ex1 - er, ey - er * 1.0); ctx.lineTo(ex1 + er * .8, ey - er * 1.5);
+      ctx.moveTo(ex2 - er * .8, ey - er * 1.5); ctx.lineTo(ex2 + er, ey - er * 1.0);
+    }
+    ctx.stroke();
+  }
+  // 볼
+  if (happy){ ctx.fillStyle = 'rgba(255,120,160,.55)'; ell(-0.62 * r, -0.1 * r, 0.13 * r, 0.08 * r); ell(0.38 * r, -0.1 * r, 0.13 * r, 0.08 * r); }
+  // 입
+  const my = -0.08 * r;
+  if (happy){
+    ctx.fillStyle = '#3a0d2e'; ctx.beginPath(); ctx.ellipse(-0.13 * r, my + 0.02 * r, 0.3 * r, 0.2 * r, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#ff6f91'; ell(-0.13 * r, my + 0.13 * r, 0.14 * r, 0.06 * r);
+  } else if (angry){
+    ctx.beginPath(); ctx.moveTo(-0.33 * r, my + 0.06 * r); ctx.lineTo(0.07 * r, my + 0.06 * r); ctx.stroke();
+  } else {
+    // 아픈 입 (삐뚤빼뚤)
+    ctx.beginPath(); ctx.moveTo(-0.33 * r, my + 0.05 * r);
+    for (let i = 1; i <= 4; i++) ctx.lineTo(-0.33 * r + i * 0.1 * r, my + (i % 2 ? -0.03 : 0.05) * r);
+    ctx.stroke();
+  }
+  // 혹 / 반창고
+  if (sym === 'bump'){ ctx.fillStyle = '#ff5a5a'; ell(0, -0.95 * r, 0.22 * r, 0.18 * r); }
+  if (d.bandage){
+    ctx.save(); ctx.translate(0, -0.92 * r); ctx.rotate(-0.4);
+    ctx.fillStyle = '#f2c79a'; rrect(-0.3 * r, -0.09 * r, 0.6 * r, 0.18 * r, 3);
+    ctx.fillStyle = '#e3ae78'; rrect(-0.08 * r, -0.09 * r, 0.16 * r, 0.18 * r, 2);
+    ctx.restore();
+  }
+  ctx.restore();
+  // 증상 효과 (몸 밖)
+  const top = d.y - r * 2 - lift;
+  if (sym === 'bump'){
+    ctx.fillStyle = '#ffcf3f';
+    for (let i = 0; i < 3; i++){ const a = game.t * 4 + i * 2.1; emoji('⭐', d.x + Math.cos(a) * 20, top - 6 + Math.sin(a) * 6, 13); }
+  }
+  if (sym === 'burn'){
+    ctx.fillStyle = 'rgba(120,120,120,.45)';
+    for (let i = 0; i < 3; i++){ const k = (game.t * 0.8 + i / 3) % 1; circ(d.x + 14 + Math.sin(k * 6 + i) * 6, top + 10 - k * 40, 5 + k * 6); }
+  }
+  if (sym === 'poison'){
+    ctx.fillStyle = 'rgba(120,220,90,.7)';
+    for (let i = 0; i < 3; i++){ const k = (game.t * 0.7 + i / 3) % 1; circ(d.x - 18 + i * 14, top + 6 - k * 30, 3 + k * 3); }
+  }
+}
+// 머리 위 말풍선(증상)과 인내심 게이지
+function drawNeeds(d){
+  if (!(d.state === 'wait' || d.state === 'heal')) return;
+  const bx = d.x, by = d.y - 120;
+  const nearby = d.near !== undefined ? d.near : (dist(d, game.doc) <= RANGE && game.state === 'play');
+  ctx.fillStyle = nearby ? '#fff6c9' : '#ffffff';
+  ctx.strokeStyle = nearby ? '#ffb000' : '#2a1f45'; ctx.lineWidth = 3;
+  const w = 46 + (d.sym.length - 1) * 34;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - w / 2, by - 24, w, 44, 14) : ctx.rect(bx - w / 2, by - 24, w, 44);
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx - 7, by + 20); ctx.lineTo(bx, by + 30); ctx.lineTo(bx + 7, by + 20); ctx.fill();
+  d.sym.forEach((s, i) => {
+    ctx.globalAlpha = i === 0 ? 1 : 0.45;
+    emoji(SYMS[s].icon, bx - w / 2 + 23 + i * 34, by - 1, 28);
+  });
+  ctx.globalAlpha = 1;
+  // 게이지
+  const f = Math.max(0, d.pat / d.patMax);
+  ctx.fillStyle = 'rgba(42,31,69,.6)'; rrect(bx - 32, by + 34, 64, 10, 5);
+  ctx.fillStyle = f > 0.5 ? '#3ddc97' : f > 0.25 ? '#ffcf3f' : '#ff4d4d';
+  rrect(bx - 30, by + 36, 60 * f, 6, 3);
+  if (d.state === 'heal') emoji('✨', bx + w / 2 + 10, by - 10, 22);
+}
+
+function drawNurse(n){
+  const step = Math.sin(n.walkT * 14), L = n.look;
+  ctx.save(); ctx.translate(n.x, n.y);
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ell(0, 0, 22, 7);
+  ctx.scale((n.face < 0 ? -1 : 1) * 0.9, 0.9);
+  ctx.fillStyle = '#ffffff';
+  rrect(-12, -32 + Math.max(0, step) * -4, 9, 32, 4); rrect(3, -32 + Math.max(0, -step) * -4, 9, 32, 4);
+  ctx.fillStyle = L.coat; rrect(-20, -78, 40, 50, 12);
+  ctx.fillStyle = '#e5484d'; ctx.fillRect(-14, -62, 10, 3); ctx.fillRect(-10.5, -65.5, 3, 10);
+  ctx.fillStyle = '#ffd9b3'; circ(0, -100, 21);
+  ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(0, -104, 22, Math.PI * 1.0, Math.PI * 2.0); ctx.fill();
+  ell(-18, -94, 7, 12);
+  // 간호사 모자
+  ctx.fillStyle = '#ffffff'; rrect(-14, -130, 28, 14, 4);
+  ctx.fillStyle = '#e5484d'; ctx.fillRect(-2.5, -128, 5, 10); ctx.fillRect(-5, -125.5, 10, 5);
+  ctx.fillStyle = '#2a1f45'; circ(-3, -98, 2.6); circ(9, -98, 2.6);
+  ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(4, -92, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  const a = n.workT > 0 ? -0.3 + Math.sin(n.workT * 30) * 0.4 : 0.6 + step * 0.2;
+  const hx = 15 + Math.cos(a) * 24, hy = -70 + Math.sin(a) * 24;
+  ctx.strokeStyle = L.coat; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(15, -70); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.fillStyle = '#ffd9b3'; circ(hx, hy, 4.5);
+  ctx.restore();
+  if (n.state === 'work') emoji('💉', n.x + (n.face < 0 ? -30 : 30), n.y - 80, 20);
+}
+
+function drawHUD(){
+  const pad = 14, h = 40;
+  ctx.font = '22px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const c = dayConfig(game.day);
+  const items = [
+    '🏆 최고 ' + getBest() + '명',
+    game.day + '일차 · 치료 ' + game.daySaved + '/' + c.target,
+    '❤️'.repeat(Math.max(0, 3 - game.misses)) + '🤍'.repeat(Math.min(3, game.misses)),
+    '🪙 ' + game.money + '원'
+  ].concat(game.nurses.length ? ['👩‍⚕️ ' + game.nurses.length + '/' + MAX_NURSES] : []);
+  const y0 = W < 760 ? pad + 48 : pad;   // 휴대폰에서는 오른쪽 위 버튼 아래 줄부터
+  let x = pad, y = y0;
+  // 오른쪽 위 버튼(게임 종료·일시정지·소리) 자리를 비워 두고, 넘치면 다음 줄로
+  const limit = W - 360;
+  items.forEach((t, i) => {
+    const w = ctx.measureText(t).width + 28;
+    if (x + w > (y === y0 && W >= 760 ? limit : W - pad) && x > pad + 1){ x = pad; y += h + 6; }
+    ctx.fillStyle = 'rgba(42,31,69,.72)'; rrect(x, y, w, h, h / 2);
+    ctx.fillStyle = i === 1 ? '#ffffff' : '#bff5e3'; ctx.fillText(t, x + w / 2, y + h / 2);
+    x += w + 8;
+  });
+  return y + h;
+}
+
+/* ---------- 더미·간호사를 3D 공간에 세우기 ---------- */
+const SPR_W = 256, SPR_H = 384, SPR_WW = 110, SPR_WH = 165, SPR_S = SPR_W / SPR_WW;
+const DEMO = [0, 1, 2].map(i => ({ x: BEDS[i].x, y: BEDS[i].y, sym: [['bump', 'frozen', 'poison'][i]], state: 'wait', col: PALETTES[i], face: 1, hop: 0, wobble: i, bandage: false, pat: 1, patMax: 1 }));
+function spriteFor(ent){
+  let s = sprites.get(ent);
+  if (!s){
+    const c = document.createElement('canvas'); c.width = SPR_W; c.height = SPR_H;
+    const tex = new THREE.CanvasTexture(c);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.05 }));
+    sp.center.set(0.5, 0); sp.scale.set(SPR_WW, SPR_WH, 1); sp.userData.ent = ent;
+    scene.add(sp);
+    s = { sp, g: c.getContext('2d'), tex }; sprites.set(ent, s);
+  }
+  return s;
+}
+function paintSprite(ent, kind, near){
+  const s = spriteFor(ent), prev = ctx;
+  ctx = s.g;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, SPR_W, SPR_H);
+  ctx.setTransform(SPR_S, 0, 0, SPR_S, 0, 0);
+  const f = Object.assign({}, ent, { x: SPR_WW / 2, y: SPR_WH - 6, near });
+  if (kind === 'dumy'){ drawDumy(f); drawNeeds(f); } else drawNurse(f);
+  ctx = prev; s.tex.needsUpdate = true;
+  return s;
+}
+function onBed(d){ return d.state === 'wait' || d.state === 'heal' || d.state === 'happy'; }
+
+/* ---------- 3D 착한 더미 (1편 처음 디자인을 입체로) ---------- */
+const DR = 34;                 // 더미 몸 반지름
+const models = new Map();      // 더미 → 3D 모델
+let GEO = null;
+function geos(){
+  if (GEO) return GEO;
+  GEO = {
+    body: new THREE.SphereGeometry(DR, 32, 24),
+    // 얼굴·배 무늬를 입히는 앞쪽 껍질 (몸보다 아주 살짝 커요)
+    face: new THREE.SphereGeometry(DR * 1.012, 32, 20, Math.PI / 2 - Math.PI * 0.45, Math.PI * 0.9, Math.PI * 0.25, Math.PI * 0.6),
+    horn: new THREE.ConeGeometry(DR * 0.15, DR * 0.6, 14),
+    foot: new THREE.SphereGeometry(DR * 0.3, 16, 10),
+    arm: new THREE.CylinderGeometry(DR * 0.09, DR * 0.1, DR * 0.5, 10),
+    hand: new THREE.SphereGeometry(DR * 0.13, 10, 8),
+    bump: new THREE.SphereGeometry(DR * 0.22, 14, 10),
+    star: new THREE.OctahedronGeometry(DR * 0.12),
+    ice: new THREE.BoxGeometry(DR * 0.3, DR * 0.3, DR * 0.3),
+    shell: new THREE.SphereGeometry(DR * 1.14, 24, 18),
+    puff: new THREE.SphereGeometry(DR * 0.16, 10, 8),
+    band: new THREE.BoxGeometry(DR * 0.62, DR * 0.16, DR * 0.08),
+    shadow: new THREE.CircleGeometry(DR * 0.95, 24)
+  };
+  return GEO;
+}
+// 얼굴 무늬 그리기: 2D 더미 그림을 공 모양에 맞게 펴서 그려요
+function paintFace(g, d, mood){
+  const P = d.col;
+  g.clearRect(0, 0, 512, 256);
+  const at = (x, y, fn) => {
+    const th = Math.acos(Math.max(-0.97, Math.min(0.97, -y))), st = Math.sin(th);
+    const ax = Math.asin(Math.max(-1, Math.min(1, x / st)));
+    g.save(); g.translate(256 + ax * 181, (th - Math.PI * 0.25) / (Math.PI * 0.6) * 256); g.scale(181 / st, 136 / st); fn(); g.restore();
+  };
+  const E = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  // 배
+  at(0, 0.36, () => { g.fillStyle = P.belly; E(0, 0, 0.58, 0.5); });
+  if (mood.burn){ g.fillStyle = 'rgba(70,40,40,.45)'; at(0.5, 0.0, () => E(0, 0, 0.18, 0.13)); at(-0.55, 0.3, () => E(0, 0, 0.15, 0.11)); }
+  g.strokeStyle = '#2a1f45'; g.lineCap = 'round';
+  if (mood.k === 'villain'){
+    // 1편 대마왕 얼굴: 빨간 눈, 치켜 올라간 눈썹, 뾰족 이빨
+    for (const sx of [-1, 1]) at(sx * 0.27, -0.38, () => {
+      g.fillStyle = '#fff3b0'; E(0, 0, 0.2, 0.16);
+      g.fillStyle = '#d62828'; E(0, 0.02, 0.1, 0.1);
+      g.fillStyle = '#12091f'; E(0, 0.02, 0.04, 0.04);
+      g.strokeStyle = '#12091f'; g.lineWidth = 0.11; g.beginPath(); g.moveTo(-sx * 0.26, -0.08); g.lineTo(sx * 0.2, -0.3); g.stroke();
+    });
+    at(0, -0.02, () => {
+      g.fillStyle = '#12091f'; g.beginPath(); g.moveTo(-0.42, 0); g.quadraticCurveTo(0, 0.46, 0.42, 0); g.quadraticCurveTo(0, 0.1, -0.42, 0); g.fill();
+      g.fillStyle = '#fffbe6';
+      for (let i = 0; i < 6; i++){ const x = -0.3 + i * 0.12, y = 0.045 + (1 - Math.abs(x) / 0.36) * 0.03; g.beginPath(); g.moveTo(x - 0.05, y); g.lineTo(x, y + 0.1); g.lineTo(x + 0.05, y); g.fill(); }
+    });
+    return;
+  }
+  for (const sx of [-1, 1]){
+    at(sx * 0.27, -0.38, () => {
+      g.lineWidth = 0.07;
+      if (mood.k === 'happy'){ g.beginPath(); g.arc(0, 0.08, 0.14, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+      else if (mood.k === 'heal'){ g.beginPath(); g.moveTo(-0.14, 0); g.lineTo(0.14, 0); g.stroke(); }
+      else {
+        g.fillStyle = '#ffffff'; E(0, 0, 0.2, 0.2);
+        g.fillStyle = '#2a1f45'; E(0, 0.03, 0.1, 0.1);
+        g.fillStyle = '#ffffff'; E(0.03, -0.02, 0.036, 0.036);
+        g.beginPath();
+        if (mood.k === 'angry'){ g.moveTo(-sx * 0.2, -0.16); g.lineTo(sx * 0.16, -0.28); }   // 화난 눈썹 (안쪽이 내려감)
+        else { g.moveTo(-sx * 0.2, -0.3); g.lineTo(sx * 0.16, -0.2); }     // 아파서 처진 눈썹 (안쪽이 올라감)
+        g.stroke();
+      }
+    });
+    if (mood.k === 'happy') at(sx * 0.5, -0.12, () => { g.fillStyle = 'rgba(255,120,160,.6)'; E(0, 0, 0.12, 0.07); });
+  }
+  at(0, -0.07, () => {
+    g.lineWidth = 0.065;
+    if (mood.k === 'happy'){
+      g.fillStyle = '#3a0d2e'; g.beginPath(); g.ellipse(0, 0, 0.28, 0.2, 0, 0, Math.PI); g.fill();
+      g.fillStyle = '#ff6f91'; E(0, 0.11, 0.13, 0.055);
+    } else if (mood.k === 'angry'){
+      g.beginPath(); g.moveTo(-0.18, 0.04); g.lineTo(0.18, 0.04); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(-0.2, 0.03);
+      for (let i = 1; i <= 4; i++) g.lineTo(-0.2 + i * 0.1, i % 2 ? -0.03 : 0.04);
+      g.stroke();
+    }
+  });
+}
+function moodOf(d, sym){
+  let k = 'sick';
+  if (d.state === 'happy' || d.state === 'leave') k = 'happy';
+  else if (d.state === 'heal') k = 'heal';
+  else if (d.state === 'angry' || d.state === 'stomp') k = 'angry';
+  if (d.evil && k === 'sick') k = 'villain';
+  return { k, burn: sym === 'burn' };
+}
+function makeModel(d){
+  const G = geos(), P = d.col;
+  const root = new THREE.Group(); root.userData.ent = d;
+  const rig = new THREE.Group(); root.add(rig);               // 통통 뛰고 흔들리는 부분
+  const bodyMat = new THREE.MeshLambertMaterial({ color: P.body });
+  const body = new THREE.Mesh(G.body, bodyMat); body.scale.set(1, 1.02, 0.92); body.position.y = DR; rig.add(body);
+  const fc = document.createElement('canvas'); fc.width = 512; fc.height = 256;
+  const faceTex = new THREE.CanvasTexture(fc);
+  const face = new THREE.Mesh(G.face, new THREE.MeshLambertMaterial({ map: faceTex, transparent: true, alphaTest: 0.04 }));
+  face.scale.copy(body.scale); face.position.y = DR; rig.add(face);
+  const hornMat = new THREE.MeshLambertMaterial({ color: d.evil ? '#f3ead0' : '#ffcf3f' });
+  for (const sx of [-1, 1]){
+    const h = new THREE.Mesh(G.horn, hornMat); h.position.set(sx * DR * 0.42, DR * 1.92, 0); h.rotation.z = -sx * 0.32; rig.add(h);
+    if (d.evil){ h.scale.set(1.7, 2.1, 1.7); h.position.set(sx * DR * 0.5, DR * 2.15, 0); h.rotation.z = -sx * 0.5; }
+  }
+  const footMat = new THREE.MeshLambertMaterial({ color: P.feet }), feet = [];
+  for (const sx of [-1, 1]){
+    const f = new THREE.Mesh(G.foot, footMat); f.scale.set(1, 0.5, 1.3); f.position.set(sx * DR * 0.45, DR * 0.12, DR * 0.12); root.add(f); feet.push(f);
+  }
+  const armMat = new THREE.MeshLambertMaterial({ color: P.arm }), arms = [];
+  for (const sx of [-1, 1]){
+    const pivot = new THREE.Group(); pivot.position.set(sx * DR * 0.86, DR * 1.05, 0);
+    const a = new THREE.Mesh(G.arm, armMat); a.position.y = -DR * 0.25; pivot.add(a);
+    const hnd = new THREE.Mesh(G.hand, armMat); hnd.position.y = -DR * 0.52; pivot.add(hnd);
+    rig.add(pivot); arms.push(pivot);
+  }
+  // 증상 장식
+  const bump = new THREE.Mesh(G.bump, new THREE.MeshLambertMaterial({ color: '#ff5a5a' })); bump.position.set(0, DR * 2.0, DR * 0.15); rig.add(bump);
+  const starMat = new THREE.MeshBasicMaterial({ color: '#ffd84a' }), stars = [];
+  for (let i = 0; i < 3; i++){ const st = new THREE.Mesh(G.star, starMat); rig.add(st); stars.push(st); }
+  const iceMat = new THREE.MeshLambertMaterial({ color: '#e8fbff', transparent: true, opacity: 0.85 }), ices = [];
+  [[-0.7, 0.35, 0.6], [0.65, 0.5, 0.55], [0.5, 1.45, 0.6]].forEach(([x, y, z]) => { const c = new THREE.Mesh(G.ice, iceMat); c.position.set(x * DR, y * DR, z * DR); c.rotation.set(0.4, 0.6, 0.2); rig.add(c); ices.push(c); });
+  const shell = new THREE.Mesh(G.shell, new THREE.MeshLambertMaterial({ color: '#bfefff', transparent: true, opacity: 0.32, depthWrite: false }));
+  shell.position.y = DR; rig.add(shell);
+  const puffMat = new THREE.MeshLambertMaterial({ color: '#9a9a9a', transparent: true, opacity: 0.5, depthWrite: false });
+  const bubMat = new THREE.MeshLambertMaterial({ color: '#7fe05a', transparent: true, opacity: 0.75, depthWrite: false });
+  const puffs = [];
+  for (let i = 0; i < 3; i++){ const pf = new THREE.Mesh(G.puff, puffMat); rig.add(pf); puffs.push(pf); }
+  const bubs = [];
+  for (let i = 0; i < 3; i++){ const bb = new THREE.Mesh(G.puff, bubMat); bb.scale.setScalar(0.6); rig.add(bb); bubs.push(bb); }
+  const band = new THREE.Mesh(G.band, new THREE.MeshLambertMaterial({ color: '#f2c79a' })); band.position.set(0, DR * 1.98, DR * 0.32); band.rotation.set(-0.5, 0, -0.35); rig.add(band);
+  // 그림자
+  const shadow = new THREE.Mesh(G.shadow, new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.18, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.6; root.add(shadow);
+  // 머리 위 3D 말풍선 + 인내심 게이지
+  const bub = makeBubble(d);
+  if (d.evil) root.scale.setScalar(1.25);
+  addOutline(root, 1.8);
+  scene.add(root); scene.add(bub.g);
+  return { root, rig, bodyMat, face, faceTex, fg: fc.getContext('2d'), faceKey: '', arms, feet, bump, stars, ices, shell, puffs, bubs, band, shadow,
+           bubble: bub.g, bub, hx: d.x, hz: d.y, heading: 0 };
+}
+function disposeModel(m){
+  scene.remove(m.root); scene.remove(m.bubble);
+  m.root.traverse(o => { if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  m.bubble.traverse(o => { if (o.material) o.material.dispose(); });
+}
+const tmpCol = new THREE.Color(), redCol = new THREE.Color('#ff6a4a');
+function updateModel(m, d, near){
+  const sym = (d.state === 'wait' || d.state === 'in' || d.state === 'heal') ? d.sym[0] : null;
+  const mood = moodOf(d, sym), t = game.t;
+  // 얼굴은 표정이 바뀔 때만 다시 그려요
+  const key = mood.k + (mood.burn ? 'b' : '') + (d.evil ? 'e' : '');
+  if (key !== m.faceKey){ paintFace(m.fg, d, mood); m.faceTex.needsUpdate = true; m.faceKey = key; }
+  // 몸 색
+  tmpCol.set(d.col.body);
+  if (sym === 'poison') tmpCol.set('#7ccf55');
+  if (sym === 'burn') tmpCol.lerp(redCol, 0.35);
+  if (mood.k === 'angry') tmpCol.lerp(redCol, 0.3);
+  m.bodyMat.color.copy(tmpCol);
+  // 위치: 침대 위 / 바닥, 통통 뛰기
+  const walking = d.state === 'in' || d.state === 'leave' || d.state === 'stomp' || d.state === 'vin' || d.state === 'vflee';
+  const lift = (walking ? Math.abs(Math.sin(t * 10 + d.wobble)) * 8 : 0) + (d.hop || 0) * 14;
+  const base = onBed(d) ? 36 : 0;
+  m.root.position.set(d.x, base, d.y);
+  m.rig.position.y = lift;
+  const shake = sym === 'frozen' ? Math.sin(t * 45) * 2 : (mood.k === 'angry' ? Math.sin(t * 30) * 2 : 0);
+  m.rig.position.x = shake;
+  // 바라보는 방향: 걸을 때는 가는 쪽, 서 있을 때는 나(의사 선생님)를 봐요
+  const vx = d.x - m.hx, vz = d.y - m.hz; m.hx = d.x; m.hz = d.y;
+  let want = m.heading;
+  if (walking && Math.hypot(vx, vz) > 0.2) want = Math.atan2(vx, vz);
+  else if (!walking) want = Math.atan2(camera.position.x - d.x, camera.position.z - d.y);
+  let dh = want - m.heading; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
+  m.heading += dh * 0.18; m.root.rotation.y = m.heading;
+  // 팔
+  const up = mood.k === 'happy' ? 2.3 + Math.sin(t * 12) * 0.35 : (mood.k === 'angry' ? 0.9 : (walking ? 0.25 + Math.sin(t * 10) * 0.25 : 0.2));
+  m.arms[0].rotation.z = -up; m.arms[1].rotation.z = up;
+  // 걸음
+  m.feet[0].position.z = DR * 0.12 + (walking ? Math.sin(t * 10) * 5 : 0);
+  m.feet[1].position.z = DR * 0.12 - (walking ? Math.sin(t * 10) * 5 : 0);
+  // 증상 장식 켜고 끄기
+  m.bump.visible = sym === 'bump';
+  m.stars.forEach((st, i) => { st.visible = sym === 'bump'; const a = t * 4 + i * 2.1; st.position.set(Math.cos(a) * DR * 0.6, DR * 2.35 + Math.sin(a * 2) * 2, Math.sin(a) * DR * 0.6); st.rotation.y = t * 5; });
+  m.ices.forEach(c => c.visible = sym === 'frozen');
+  m.shell.visible = sym === 'frozen';
+  m.puffs.forEach((pf, i) => { pf.visible = sym === 'burn'; const k = (t * 0.8 + i / 3) % 1; pf.position.set(DR * 0.4 + Math.sin(k * 6 + i) * 5, DR * 2.1 + k * 40, 0); pf.scale.setScalar(0.6 + k); pf.material.opacity = 0.55 * (1 - k); });
+  m.bubs.forEach((bb, i) => { bb.visible = sym === 'poison'; const k = (t * 0.7 + i / 3) % 1; bb.position.set(-DR * 0.5 + i * DR * 0.5, DR * 2.0 + k * 30, DR * 0.3); });
+  m.band.visible = !!d.bandage;
+  // 말풍선
+  const showNeeds = d.state === 'wait' || d.state === 'heal';
+  m.bubble.visible = showNeeds;
+  if (showNeeds){
+    updateBubble(m.bub, d, near);
+    m.bubble.position.set(d.x, base + lift + DR * 2.45 + 40, d.y);
+    m.bubble.quaternion.copy(camera.quaternion);
+  }
+}
+/* ---------- 3D 간호사 ---------- */
+const nurseModels = new Map();
+function makeNurseModel(n){
+  const Lk = n.look, root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
+  const coatM = L(Lk.coat), skinM = L('#ffd9b3'), hairM = L(Lk.hair), whiteM = L('#ffffff'), redM = L('#e5484d'), darkM = L('#2a1f45');
+  const legs = [-1, 1].map(sx => {
+    const hip = new THREE.Group(); hip.position.set(sx * 7, 36, 0); rig.add(hip);
+    mesh(new THREE.CylinderGeometry(4.5, 4.5, 32, 10), whiteM, 0, -16, 0, hip);
+    const shoe = mesh(new THREE.SphereGeometry(5.5, 10, 8), L('#9aa7b8'), 0, -33, 2, hip); shoe.scale.set(1, 0.6, 1.4);
+    return hip;
+  });
+  mesh(new THREE.CylinderGeometry(14, 19, 48, 18), coatM, 0, 58, 0, rig);
+  mesh(new THREE.BoxGeometry(14, 3, 1), redM, 0, 68, 16, rig);
+  mesh(new THREE.BoxGeometry(3, 14, 1), redM, 0, 68, 16, rig);
+  mesh(new THREE.SphereGeometry(18, 20, 16), skinM, 0, 100, 0, rig);
+  mesh(new THREE.SphereGeometry(19, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM, 0, 101, -1, rig);
+  mesh(new THREE.SphereGeometry(8, 12, 10), hairM, 0, 100, -17, rig);
+  if (n.isDoc){
+    // 의사 선생님: 이마 반사경, 청진기, 초록 옷깃
+    mesh(new THREE.CylinderGeometry(6, 6, 2, 14), L('#d7e3ef'), 0, 113, 15, rig).rotation.x = Math.PI / 2;
+    const st = mesh(new THREE.TorusGeometry(9, 1.2, 6, 16, Math.PI), darkM, 0, 80, 12, rig); st.rotation.z = Math.PI;
+    mesh(new THREE.SphereGeometry(3, 8, 6), L('#9aa7b8'), 0, 70, 15, rig);
+    mesh(new THREE.CylinderGeometry(14.6, 15.2, 6, 18), L('#2fbf9b'), 0, 80, 0, rig);
+  } else {
+    mesh(new THREE.BoxGeometry(26, 10, 18), whiteM, 0, 120, 2, rig);
+    mesh(new THREE.BoxGeometry(8, 2.4, 1), redM, 0, 120, 11.5, rig);
+    mesh(new THREE.BoxGeometry(2.4, 8, 1), redM, 0, 120, 11.5, rig);
+  }
+  for (const sx of [-1, 1]){ mesh(new THREE.SphereGeometry(2.4, 8, 6), darkM, sx * 6, 102, 16.2, rig); mesh(new THREE.SphereGeometry(2.6, 8, 6), L('#ffb3c6'), sx * 10, 96, 14.5, rig); }
+  const smile = mesh(new THREE.TorusGeometry(4, 0.9, 6, 14, Math.PI), darkM, 0, 95, 17, rig); smile.rotation.z = Math.PI;
+  const arms = [-1, 1].map(sx => {
+    const sh = new THREE.Group(); sh.position.set(sx * 17, 76, 0); rig.add(sh);
+    mesh(new THREE.CylinderGeometry(4, 4.5, 30, 10), coatM, 0, -15, 0, sh);
+    mesh(new THREE.SphereGeometry(4.5, 10, 8), skinM, 0, -31, 0, sh);
+    return sh;
+  });
+  const syr = new THREE.Group(); syr.position.set(0, -34, 4); arms[1].add(syr);
+  mesh(new THREE.CylinderGeometry(2.4, 2.4, 14, 10), L('#cfefff', { transparent: true, opacity: 0.8 }), 0, 0, 0, syr);
+  mesh(new THREE.CylinderGeometry(0.5, 0.5, 8, 6), L('#9aa7b8'), 0, -11, 0, syr);
+  mesh(new THREE.CylinderGeometry(3.4, 3.4, 1.5, 10), L('#9aa7b8'), 0, 7.5, 0, syr);
+  syr.rotation.x = Math.PI;
+  const shadow = mesh(new THREE.CircleGeometry(20, 20), B('#000000', { transparent: true, opacity: 0.18, depthWrite: false }), 0, 0.6, 0, root); shadow.rotation.x = -Math.PI / 2;
+  addOutline(root, 1.4);
+  scene.add(root);
+  return { root, rig, legs, arms, syr, hx: n.x, hz: n.y, heading: 0 };
+}
+function updateNurseModel(m, n){
+  const t = game.t, vx = n.x - m.hx, vz = n.y - m.hz; m.hx = n.x; m.hz = n.y;
+  const moving = Math.hypot(vx, vz) > 0.15, work = n.state === 'work';
+  let want = m.heading;
+  if (work && n.target) want = Math.atan2(n.target.x - n.x, n.target.y - n.y);
+  else if (moving) want = Math.atan2(vx, vz);
+  let dh = want - m.heading; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
+  m.heading += dh * 0.2;
+  m.root.position.set(n.x, 0, n.y); m.root.rotation.y = m.heading;
+  const sw = moving ? Math.sin(t * 12) * 0.5 : 0;
+  m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;
+  m.arms[0].rotation.x = -sw * 0.8;
+  m.arms[1].rotation.x = work ? -1.3 + Math.sin(t * 18) * 0.25 : sw * 0.8;
+  m.rig.position.y = moving ? Math.abs(Math.sin(t * 12)) * 2 : 0;
+  m.syr.visible = work;
+}
+
+/* ---------- 3D 반짝이·동전·떠오르는 글자 ---------- */
+const partMeshes = new Map(), textMeshes = new Map();
+let PG = null;
+function partGeo(){ return PG || (PG = { star: new THREE.OctahedronGeometry(1), dot: new THREE.SphereGeometry(1, 8, 6), coin: new THREE.CylinderGeometry(6, 6, 1.6, 20) }); }
+function syncParts(){
+  const live = new Set();
+  for (const p of game.parts){
+    let me = partMeshes.get(p);
+    if (!me){
+      const G = partGeo();
+      if (p.coin){
+        me = new THREE.Group();
+        const c = new THREE.Mesh(G.coin, L('#ffcf3f', { emissive: '#7a5a00' })); c.rotation.x = Math.PI / 2; me.add(c);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(6, 0.7, 6, 20), L('#e0a800')); me.add(rim);
+      } else me = new THREE.Mesh(p.star ? G.star : G.dot, B(p.color, { transparent: true }));
+      scene.add(me); partMeshes.set(p, me);
+    }
+    me.position.set(p.x, p.h, p.z);
+    const a = Math.max(0, p.life / p.max);
+    if (p.coin){ me.rotation.y = game.t * 8; me.scale.setScalar(Math.min(1, a * 3)); }
+    else { me.scale.setScalar(p.r * (p.star ? 1.6 : 1.2)); me.material.opacity = a; if (p.star) me.rotation.set(game.t * 3, game.t * 5, 0); }
+    live.add(p);
+  }
+  for (const [p, me] of partMeshes) if (!live.has(p)){
+    scene.remove(me); me.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry && o.geometry.type === 'TorusGeometry') o.geometry.dispose(); }); partMeshes.delete(p);
+  }
+}
+// 글자는 3D 공간에 떠 있는 판에 적어요 (벽 뒤에 있으면 가려져요)
+function syncTexts(){
+  const live = new Set();
+  for (const t of game.texts){
+    if (t.toast) continue;
+    let me = textMeshes.get(t);
+    if (!me){
+      const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 64;
+      g.font = fs + 'px ' + FONT;
+      const w = Math.ceil(g.measureText(t.txt).width + fs * 0.6);
+      c.width = Math.min(2048, w); c.height = Math.round(fs * 1.5);
+      const prev = ctx; ctx = g; bigText(t.txt, c.width / 2, c.height / 2, fs, t.color); ctx = prev;
+      const tex = new THREE.CanvasTexture(c);
+      const hgt = t.size * 1.15;
+      me = new THREE.Mesh(new THREE.PlaneGeometry(hgt * c.width / c.height, hgt), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      me.renderOrder = 6; scene.add(me); textMeshes.set(t, me);
+    }
+    me.position.set(t.x, t.h, t.z); me.quaternion.copy(camera.quaternion);
+    me.material.opacity = Math.min(1, t.life / t.max * 2);
+    live.add(t);
+  }
+  for (const [t, me] of textMeshes) if (!live.has(t)){ scene.remove(me); me.geometry.dispose(); me.material.map.dispose(); me.material.dispose(); textMeshes.delete(t); }
+}
+
+/* ---------- 내 손과 도구 (3D, 화면 앞에 붙어 있어요) ---------- */
+function initViewModel(){
+  vmScene = new THREE.Scene();
+  vmCamera = new THREE.PerspectiveCamera(60, 1, 1, 400);
+  vmScene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 0.95));
+  const l = new THREE.DirectionalLight(0xffffff, 0.45); l.position.set(-30, 60, 40); vmScene.add(l);
+  vmHand = new THREE.Group(); vmScene.add(vmHand);
+  const sleeve = mesh(new THREE.CylinderGeometry(6.5, 7.5, 40, 16), L('#ffffff'), 0, -22, 0, vmHand);
+  mesh(new THREE.CylinderGeometry(6.7, 6.7, 4, 16), L('#2fbf9b'), 0, -3, 0, vmHand);
+  mesh(new THREE.SphereGeometry(6.5, 14, 12), L('#ffd9b3'), 0, 4, 0, vmHand);
+  vmToolSlot = new THREE.Group(); vmToolSlot.position.set(0, 12, 3); vmHand.add(vmToolSlot);
+}
+function updateViewModel(dt){
+  if (!vmScene) return;
+  if (vmTool !== game.tool){
+    while (vmToolSlot.children.length){ const c = vmToolSlot.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    const tl = makeTool(game.tool); tl.rotation.set(0.5, 0.6, 0.2); tl.scale.setScalar(0.62); vmToolSlot.add(tl); vmTool = game.tool;
+  }
+  const doc = game.doc, small = W < 760;
+  const work = doc.workT > 0 ? Math.sin(doc.workT * 30) : 0;
+  const bob = Math.sin(doc.walkT * 11);
+  vmHand.scale.setScalar(0.75);
+  vmHand.position.set(small ? 14 : 26, -24 + bob * 1.5 + (small ? 6 : 0), -66);
+  vmHand.rotation.set(-0.35 + work * 0.45, 0.25, -0.35 + bob * 0.05);
+  vmToolSlot.visible = game.stock[game.tool] > 0;
+  vmToolSlot.rotation.y = game.t * 0.6;
+}
+
+function sync3D(){
+  const live = new Set(), aim = game.state === 'play' ? aimedPatient() : null;
+  const list = game.state === 'menu' ? DEMO : game.dumies;
+  if (game.state === 'menu') DEMO.forEach((d, i) => d.hop = Math.abs(Math.sin(game.t * 3 + i)) * 0.5);
+  for (const d of list){
+    let m = models.get(d);
+    if (!m){ m = makeModel(d); models.set(d, m); }
+    updateModel(m, d, game.state === 'play' && (d === aim || dist(d, game.doc) <= RANGE));
+    live.add(d);
+  }
+  for (const [e, m] of models) if (!live.has(e)){ disposeModel(m); models.delete(e); }
+  // 간호사
+  const liveN = new Set();
+  if (game.state !== 'menu') for (const n of game.nurses){
+    let m = nurseModels.get(n);
+    if (!m){ m = makeNurseModel(n); nurseModels.set(n, m); }
+    updateNurseModel(m, n); liveN.add(n);
+  }
+  for (const [e, m] of nurseModels) if (!liveN.has(e)){
+    scene.remove(m.root); m.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); nurseModels.delete(e);
+  }
+  const showDoc = isTop() && game.state !== 'menu';
+  if (showDoc){
+    if (!docModel){ docModel = makeNurseModel(docObj); docModel.syr.visible = false; }
+    docObj.x = game.doc.x; docObj.y = game.doc.y; docObj.state = game.doc.workT > 0 ? 'work' : 'idle';
+    updateNurseModel(docModel, docObj); docModel.syr.visible = false;
+    if (game.doc.workT > 0){ const np = nearestPatient(); if (np) docModel.root.rotation.y = docModel.heading = Math.atan2(np.x - docObj.x, np.y - docObj.y); }
+  }
+  if (docModel) docModel.root.visible = showDoc;
+  if (frontWall) frontWall.visible = !showDoc;
+  decoAnims.forEach(f => f(game.t));
+  syncParts(); syncTexts();
+}
+function placeCamera(){
+  const doc = game.doc;
+  if (game.state === 'menu'){
+    camera.position.set(200, EYE, 400);
+    camera.rotation.set(-0.12, -Math.PI / 2 + 0.35 + Math.sin(game.t * 0.35) * 0.45, 0);
+    return;
+  }
+  if (isTop()){
+    // 좁은 화면(휴대폰)에서는 의사를 더 따라가요
+    const wide = camera.aspect >= 1.1;
+    const dist = wide ? Math.min(640, 500 / (0.7265 * camera.aspect)) : 330;   // 앞줄 침대까지 화면에 들어오는 거리
+    const k = wide ? 0.1 : 0.9, cx = 500 + (doc.x - 500) * k;
+    camera.position.set(cx, 140 + dist * 0.4, BOTTOM + dist * 0.95);
+    camera.lookAt(cx, 40, 330 + (doc.y - 380) * 0.3);
+  } else {
+    camera.position.set(doc.x, EYE + Math.sin(doc.walkT * 11) * 3, doc.y);
+    camera.rotation.set(doc.pitch, doc.yaw, 0);
+  }
+  if (game.t < game.shakeUntil){ camera.position.x += (Math.random() - .5) * 6; camera.position.y += (Math.random() - .5) * 6; }
+}
+function project(x, h, z){
+  const v = new THREE.Vector3(x, h, z).project(camera);
+  if (v.z > 1 || v.z < -1) return null;
+  const k = Math.max(0.5, Math.min(1.4, 220 / Math.max(60, Math.hypot(x - camera.position.x, z - camera.position.z))));
+  return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, k };
+}
+
+/* ---------- 작은 지도 ---------- */
+function drawMiniMap(top){
+  const mw = Math.min(230, W * 0.34), sc = mw / (RIGHT - LEFT), mh = (BOTTOM + 20 - WALL) * sc;
+  const x0 = 14, y0 = top + 8;
+  const mx = x => x0 + (x - LEFT) * sc, my = y => y0 + (y - WALL) * sc;
+  ctx.fillStyle = 'rgba(42,31,69,.72)'; rrect(x0 - 6, y0 - 6, mw + 12, mh + 12, 12);
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; rrect(x0, y0, mw, mh, 6);
+  const open = dayConfig(game.day).beds;
+  BEDS.forEach((b, i) => { ctx.fillStyle = i < open ? '#9fd8ff' : '#d8dce2'; rrect(mx(b.x - 62), my(b.y - 52), 124 * sc, 72 * sc, 3); });
+  ctx.fillStyle = '#2fbf9b'; rrect(mx(55), my(440), 150 * sc, 75 * sc, 3);
+  ctx.fillStyle = '#8a5a35'; rrect(mx(DOOR.x - 50), y0, 100 * sc, 6, 2);
+  for (const d of game.dumies){
+    let c = '#b9b2c8';
+    if (d.state === 'wait'){ const f = d.pat / d.patMax; c = f > 0.5 ? '#3ddc97' : f > 0.25 ? '#ffb000' : '#ff4d4d'; }
+    if (d.state === 'heal' || d.state === 'happy') c = '#ff8fb1';
+    ctx.fillStyle = c; circ(mx(d.x), my(d.y), 5);
+  }
+  ctx.fillStyle = '#ff5a7a'; for (const n of game.nurses) circ(mx(n.x), my(n.y), 4);
+  // 나 (보는 방향 화살표)
+  const doc = game.doc, px = mx(doc.x), py = my(doc.y), fx = -Math.sin(doc.yaw), fy = -Math.cos(doc.yaw);
+  ctx.fillStyle = 'rgba(47,191,155,.25)';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, RANGE * sc, Math.atan2(fy, fx) - 0.6, Math.atan2(fy, fx) + 0.6); ctx.fill();
+  ctx.fillStyle = '#2a1f45';
+  ctx.beginPath(); ctx.moveTo(px + fx * 9, py + fy * 9); ctx.lineTo(px - fx * 5 - fy * 6, py - fy * 5 + fx * 6); ctx.lineTo(px - fx * 5 + fy * 6, py - fy * 5 - fx * 6); ctx.fill();
+}
+
+function draw(){
+  if (renderer){
+    placeCamera(); sync3D();
+    renderer.clear(); renderer.render(scene, camera);
+    if (game.state !== 'menu' && !isTop()){ updateViewModel(); renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
+  }
+  ctx = hudCtx;
+  ctx.clearRect(0, 0, W, H);
+  if (!renderer){
+    bigText('3D 화면을 불러오지 못했어요', W / 2, H / 2, 28, '#ffffff');
+    bigText('인터넷 연결을 확인하고 새로고침해 주세요', W / 2, H / 2 + 40, 18, '#ffffff');
+  }
+  if (game.state === 'menu') return;
+
+  // 조준점
+  const top = isTop(), shop = game.state === 'play' && nearShop();
+  const aim = game.state === 'play' ? (top ? nearestPatient() : aimedPatient()) : null;
+  const hy = top ? H - (W < 760 ? 215 : 100) : H / 2 + 42;
+  if (!top){
+    ctx.strokeStyle = aim ? '#ffcf3f' : 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, aim ? 16 : 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; circ(W / 2, H / 2, 2.5);
+  }
+  if (aim) bigText((top ? '더미 클릭·스페이스: ' : '클릭·스페이스: ') + (aim.isVillain ? '👊 악당 쫓아내기!' : TOOLS[game.tool].icon + ' 치료'), W / 2, hy, 20, aim.isVillain ? '#ff8f8f' : '#ffcf3f');
+  else if (shop) bigText('E키·약장 클릭: 🛒 약 사기', W / 2, hy, 20, '#ffd84a');
+
+  const hb = drawHUD();
+  if (!top) drawMiniMap(hb);
+  // 안내 글자 (화면 가운데 아래)
+  const toasts = game.texts.filter(t => t.toast);
+  toasts.forEach((t, i) => {
+    ctx.globalAlpha = Math.min(1, t.life / t.max * 2.5);
+    bigText(t.txt, W / 2, H * 0.62 - (toasts.length - 1 - i) * 40, t.size * Math.min(1, W / 620), t.color);
+  });
+  ctx.globalAlpha = 1;
+  if (!top && !locked() && game.state === 'play' && !game.paused && W >= 760 && game.stateT < 8)
+    bigText('화면을 클릭하면 마우스로 둘러볼 수 있어요 (Esc로 풀기)', W / 2, H - 110, 18, '#ffffff');
+
+  const big = Math.min(90, W / 8);
+  if (game.state === 'win'){
+    const pop = Math.min(1, game.stateT * 4);
+    bigText(game.day + '일차 진료 끝!', W / 2, H * 0.36, big * pop, '#ffcf3f');
+    if (game.stateT > 1.0) bigText('클릭(스페이스바)하면 ' + (game.day + 1) + '일차로!', W / 2, H * 0.36 + big * 0.9, big * 0.34, '#ffffff');
+  }
+  if (game.state === 'lose'){
+    const pop = Math.min(1, game.stateT * 4);
+    bigText((END_MSG[game.endReason] || END_MSG.broke).big, W / 2, H * 0.34, big * 0.8 * pop, '#8ec9ff');
+    if (game.stateT > 1.4) bigText('클릭해서 결과 보기', W / 2, H * 0.34 + big * 0.85, big * 0.34, '#ffffff');
+  }
+  if (game.paused){
+    ctx.fillStyle = 'rgba(20,20,40,.45)'; ctx.fillRect(0, 0, W, H);
+    bigText('잠깐 쉬는 중 ⏸', W / 2, H * 0.42, big * 0.8, '#ffffff');
+    bigText('P키나 화면을 누르면 계속해요', W / 2, H * 0.42 + big * 0.8, big * 0.32, '#ffffff');
+  }
+}
+
+/* ---------- 메인 루프 ---------- */
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (!game.paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<script src="../../lib/5rak.js"></script>
+
+</body></html>
