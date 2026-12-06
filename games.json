@@ -19,15 +19,15 @@
     },
     {
       "slug": "save-the-dummy",
-      "title": "더미를 살려라",
+      "title": "DOUMY 2 더미를 살려라",
       "team": "team1",
       "type": "html",
-      "status": "coming",
+      "status": "live",
       "hidden": false,
-      "score": { "order": "high", "unit": "점" },
-      "thumb": null,
-      "summary": "",
-      "addedAt": null
+      "score": { "order": "high", "unit": "명" },
+      "thumb": "thumb.jpg",
+      "summary": "착해진 더미들의 병원 의사 선생님이 되어 혹·꽁꽁·화상·배탈에 맞는 약으로 아픈 더미를 치료해요. 살린 더미 수로 겨뤄요.",
+      "addedAt": "2026-12-06"
     },
     {
       "slug": "wanted-killer",
