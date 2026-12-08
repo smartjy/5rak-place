@@ -122,12 +122,22 @@
     if (!games.length) section.appendChild(h("p", "empty-note", emptyText));
   }
 
+  function visitNum(slug) {
+    return parseInt(String(state.visits[slug] || "0").replace(/[^0-9]/g, ""), 10) || 0;
+  }
+
   function renderGames() {
     var visible = state.games.filter(function (g) {
       return manage || !g.hidden;
     });
     // 만드는 중(coming)인 게임은 첫 화면에 보이지 않아요.
     var live = visible.filter(function (g) { return g.status === "live"; });
+    // 다녀간 사람이 많은 게임부터 보여요. 같거나 숫자를 못 받았으면 games.json 순서대로예요.
+    var order = {};
+    live.forEach(function (g, i) { order[g.slug] = i; });
+    live.sort(function (a, b) {
+      return (visitNum(b.slug) - visitNum(a.slug)) || (order[a.slug] - order[b.slug]);
+    });
     fill("live-grid", "live-section", live, "아직 열린 게임이 없어요. 곧 첫 게임이 들어와요!");
   }
 
@@ -274,11 +284,10 @@
         if (n) state.visits[g.slug] = n;
       });
     })).then(function () {
-      var num = function (slug) { return parseInt(String(state.visits[slug] || "0").replace(/[^0-9]/g, ""), 10) || 0; };
       var top = 0;
-      live.forEach(function (g) { top = Math.max(top, num(g.slug)); });
+      live.forEach(function (g) { top = Math.max(top, visitNum(g.slug)); });
       if (live.length > 1 && top > 0) {
-        live.forEach(function (g) { if (num(g.slug) === top) state.popular[g.slug] = true; });
+        live.forEach(function (g) { if (visitNum(g.slug) === top) state.popular[g.slug] = true; });
       }
       renderGames();
     });
