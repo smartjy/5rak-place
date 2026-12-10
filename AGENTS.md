@@ -74,6 +74,7 @@
 - 원본 저장소 폴더는 `main`에 두고 직접 커밋하지 않는다. 작업은 worktree의 브랜치에서 하고 PR로 병합한다. `main`에 직접 push하거나 force-push하지 않는다.
 - git worktree는 저장소 밖 `<root>/_workspace/5rak-place/<브랜치>`에 만든다. 브랜치 이름의 `/`는 `-`로 바꿔 폴더 이름으로 쓴다. 저장소 폴더에서: `git worktree add ../../_workspace/5rak-place/<type>-<name> -b <type>/<name> origin/main`. 저장소 안(`.claude/worktrees/` 등)에는 만들지 않는다.
 - 저장소 밖으로 나가는 일회성 산출물(스크린샷, 영상, 실험)은 `<root>/_scratch/<YYYYMMDD>-<slug>/`에 둔다.
+- 오케스트레이터 작업(`00-orchestrator/scripts/dispatch.sh`가 실행, 환경 변수 `ORCH_DISPATCH=1`): 작업 프롬프트가 사람의 지시다. 그 범위 안의 파일 수정·커밋·push·PR 생성은 승인된 것으로 보고 묻지 않는다. 범위 밖 결정이나 사람 확인이 필요하면 진행하지 말고 멈춘 뒤 결과 JSON의 `status`를 `blocked`로, 물을 것을 `open_questions`에 적는다. PR을 병합하거나 자동 병합을 켜지 않는다.
 - PR이 머지되면 그 worktree를 `git worktree remove`로 지우고 로컬 브랜치도 지운다.
 - 규칙 파일: 공통 규칙은 `AGENTS.md`에 쓴다. `CLAUDE.md`는 `@AGENTS.md`를 불러오기만 한다.
 
