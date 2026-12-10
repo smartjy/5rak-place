@@ -50,3 +50,9 @@
 - Workers로 옮길 때 게임 파일을 고치지 않아도 되도록 구조를 유지한다.
 - 아이들의 실명, 얼굴 사진, 개인정보는 넣지 않는다. 만든 사람은 팀 별칭과 이모지로만 표기한다. 랭킹 닉네임 입력창에는 "진짜 이름 말고 별명" 안내를 둔다.
 - UI 문구는 아이들이 읽기 쉬운 한국어로 쓴다.
+
+## 작업 폴더 (Projects 공통 규칙)
+- 이 저장소는 `<root>/40-class/5rak-place`에 있다. `<root>`는 여러 저장소를 모아 둔 Projects 폴더이고, 공통 규칙은 `<root>/AGENTS.md`에 있다.
+- git worktree는 저장소 밖 `<root>/_workspace/5rak-place/<브랜치>`에 만든다. 브랜치 이름의 `/`는 `-`로 바꿔 폴더 이름으로 쓴다. 저장소 폴더에서: `git worktree add ../../_workspace/5rak-place/<type>-<name> -b <type>/<name> origin/main`. 저장소 안(`.claude/worktrees/` 등)에는 만들지 않는다.
+- 저장소 밖으로 나가는 일회성 산출물(스크린샷, 영상, 실험)은 `<root>/_scratch/<YYYYMMDD>-<slug>/`에 둔다.
+- PR이 머지되면 그 worktree를 `git worktree remove`로 지우고 로컬 브랜치도 지운다.
