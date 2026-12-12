@@ -34,6 +34,7 @@
 ## 규칙
 
 - 게임 하나는 `games/<게임-slug>/index.html` 한 폴더에 둔다.
+- 수업에서 고친 게임은 `arcade-update` 스킬(`.claude/skills/arcade-update/`)로 옮겨 PR을 연다. 수업 끝나고 30분 뒤 ai-class의 `after-class` 예약이 부르고, 사람이 PR을 보고 머지한다.
 - 게임 목록과 팀은 `games.json` 하나로만 관리한다. 게임마다 `type`(`html`, `scratch`, `itch`), `status`(`coming` 만드는 중이라 첫 화면에 안 보임 / `live` 할 수 있음), `hidden`, `score.order`(`high` 높을수록 / `low` 낮을수록 좋음), `score.unit`, `thumb`(게임 폴더 안 4:3 대표 그림, 게임 화면을 찍어 만든다)을 둔다.
 - 게임은 `../../lib/5rak.js`를 불러오고 점수가 나오면 `FiveRak.submitScore(점수)` 한 줄만 부른다. 기록 남기기 창, 닉네임 카드, 랭킹 계산은 `lib/5rak.js`가 맡는다.
 - 랭킹에는 실제로 남긴 기록만 보인다. 2026-11-22에 지어낸 시작 기록(`starter`)을 모두 뺐고, 다시 넣지 않는다(`lib/5rak.js`가 `starter`를 읽는 코드는 남아 있다).
