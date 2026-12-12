@@ -42,6 +42,18 @@
       "addedAt": "2026-11-14"
     },
     {
+      "slug": "wanverse",
+      "title": "WanVerse · 원버스",
+      "team": "team2",
+      "type": "html",
+      "status": "live",
+      "hidden": false,
+      "score": { "order": "high", "unit": " 스테이지" },
+      "thumb": "thumb.jpg",
+      "summary": "청금석 오아시스를 달리며 몬스터 24마리와 황제전갈을 물리쳐요. 오른쪽 포탈을 통과하면 첫 스테이지를 완료해요.",
+      "addedAt": "2026-12-12"
+    },
+    {
       "slug": "lantern-maze",
       "title": "등불 미로",
       "team": "team3",

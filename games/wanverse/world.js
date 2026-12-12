@@ -1,0 +1,42 @@
+'use strict';
+const oasis = {
+  name: '청금석 오아시스',
+  image: 'oasis-panorama',
+  sheet: 'oasis-bestiary',
+  ground: '호박빛 모래전갈',
+  fly: '청록깃 사막매',
+  jumper: '모래여우',
+  boss: '청금석 황제전갈',
+  bright: '#62dbcc',
+  spell: '모래지진',
+  hazard: '선인장 가시',
+  traps: [480, 1200, 1720],
+  ledges: [
+    [270, 298, 108],
+    [423, 246, 125],
+    [612, 201, 125],
+    [865, 282, 149],
+    [1110, 235, 138],
+    [1320, 196, 124],
+    [1650, 284, 118],
+    [1840, 232, 135],
+    [2040, 190, 148],
+  ],
+  birds: [
+    [1, 475],
+    [4, 1175],
+    [7, 1890],
+    [0, 320],
+    [3, 935],
+    [6, 1705],
+  ],
+  hp: 6,
+  damage: 1,
+  speed: 25,
+  coins: 5,
+  chargeWait: 3.5,
+  jump: 35,
+  guardian: { hp: 26, power: 2, armor: 1, radius: 66, period: 2.8, speed: 42, coins: 25 },
+};
+const region = () => oasis;
+const stageName = () => '1-1  ' + oasis.name;

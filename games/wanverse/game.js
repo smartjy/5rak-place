@@ -1,0 +1,860 @@
+'use strict';
+const $ = (id) => document.getElementById(id),
+  cv = $('game'),
+  g = cv.getContext('2d');
+const W = 960,
+  H = 420,
+  GROUND = 346,
+  FIELD = 2240,
+  BELL_INTERVAL = 32;
+const heroes = [
+  {
+    name: '로아',
+    trait: '씩씩한 성문지기',
+    hair: '#8f4e2f',
+    cape: '#cb4035',
+    line: '모래전갈아, 다시 만나자!',
+  },
+  {
+    name: '핀',
+    trait: '호기심 많은 견습생',
+    hair: '#533728',
+    cape: '#398a71',
+    line: '이 무기는 어디까지 닿을까?',
+  },
+  {
+    name: '미루',
+    trait: '재치 있는 떠돌이 악사',
+    hair: '#bc8542',
+    cape: '#885da7',
+    line: '검은 반짝, 무릎은 달달!',
+  },
+];
+const weapons = [
+  { name: '낡은 철검', cost: 0, damage: 2, reach: 49, delay: 0.34, desc: '빠르고 가볍게 한 번 베기' },
+  {
+    name: '기사단 장검',
+    cost: 30,
+    damage: 3,
+    reach: 77,
+    delay: 0.36,
+    desc: '긴 칼날로 멀리 있는 적까지',
+  },
+  {
+    name: '성벽 경비창',
+    cost: 60,
+    damage: 5,
+    reach: 103,
+    delay: 0.43,
+    desc: '머리 위의 적까지 닿는 창',
+  },
+  {
+    name: '종지기 대망치',
+    cost: 90,
+    damage: 8,
+    reach: 86,
+    delay: 0.57,
+    desc: '묵직한 한 방으로 주변을 공격',
+  },
+  {
+    name: '매의 단검',
+    cost: 115,
+    damage: 5,
+    reach: 43,
+    delay: 0.19,
+    style: 'knife',
+    desc: '짧고 빠른 연속 베기',
+  },
+  {
+    name: '초승달 도끼',
+    cost: 150,
+    damage: 11,
+    reach: 80,
+    delay: 0.49,
+    style: 'axe',
+    desc: '넓은 도끼날로 앞뒤를 공격',
+  },
+  {
+    name: '수정 장창',
+    cost: 190,
+    damage: 12,
+    reach: 132,
+    delay: 0.44,
+    style: 'pike',
+    desc: '긴 수정 촉으로 높은 적까지 찌르기',
+  },
+  {
+    name: '여명 대검',
+    cost: 250,
+    damage: 16,
+    reach: 105,
+    delay: 0.48,
+    style: 'great',
+    desc: '황금빛 칼날로 넓게 베기',
+  },
+  {
+    name: '서리송곳',
+    cost: 285,
+    damage: 12,
+    reach: 59,
+    delay: 0.22,
+    style: 'knife',
+    tint: '#87f1ff',
+    desc: '서리빛 날로 빠른 근접 연타',
+  },
+  {
+    name: '용광로 전투도끼',
+    cost: 335,
+    damage: 22,
+    reach: 96,
+    delay: 0.53,
+    style: 'axe',
+    tint: '#ff9362',
+    desc: '불꽃 도끼날로 앞뒤를 크게 베기',
+  },
+  {
+    name: '구름 관통창',
+    cost: 400,
+    damage: 21,
+    reach: 165,
+    delay: 0.41,
+    style: 'pike',
+    tint: '#d0ddff',
+    desc: '긴 구름빛 창으로 높은 적 찌르기',
+  },
+  {
+    name: '별조각 대검',
+    cost: 480,
+    damage: 28,
+    reach: 119,
+    delay: 0.46,
+    style: 'great',
+    tint: '#ffc4ff',
+    desc: '넓고 강한 별빛 참격',
+  },
+];
+const profileKey = 'wanverse-5rak-oasis-v1';
+let profile = {
+  hero: -1,
+  coins: 0,
+  level: 1,
+  owned: [0],
+  weapon: 0,
+  wins: 0,
+  cleared: 0,
+  defeated: [],
+};
+try {
+  const s = JSON.parse(localStorage.getItem(profileKey));
+  if (
+    s &&
+    Number.isInteger(s.hero) &&
+    heroes[s.hero] &&
+    Number.isSafeInteger(s.level) &&
+    s.level > 0 &&
+    Number.isFinite(s.coins) &&
+    s.coins >= 0 &&
+    Array.isArray(s.owned) &&
+    s.owned.includes(s.weapon) &&
+    Number.isInteger(s.weapon) &&
+    weapons[s.weapon]
+  ) {
+    for (const key of ['hero', 'coins', 'level', 'owned', 'weapon', 'wins'])
+      if (s[key] != null) profile[key] = s[key];
+    profile.cleared = s.cleared === 1 ? 1 : 0;
+    if (Array.isArray(s.defeated)) profile.defeated = s.defeated;
+  }
+} catch {}
+function save() {
+  try {
+    localStorage.setItem(profileKey, JSON.stringify(profile));
+  } catch {}
+}
+const hero = () => heroes[profile.hero] || heroes[0],
+  maxHP = () => profile.level + 2,
+  levelCost = () => 20 * profile.level;
+const player = {
+  x: 180,
+  y: GROUND,
+  vy: 0,
+  face: 1,
+  hp: maxHP(),
+  ground: true,
+  inv: 0,
+  cool: 0,
+  swing: 0,
+  moving: false,
+};
+const keys = new Set();
+let scene = 'lobby',
+  modal = '',
+  monsters = [],
+  effects = [],
+  cam = 0,
+  t = 0,
+  bell = BELL_INTERVAL,
+  invited = false,
+  wave = 0,
+  roundGap = 0,
+  toastTime = 0,
+  jump = false,
+  savedX = 180,
+  sound = false,
+  audioCtx,
+  hillMonsters = [];
+const DOOR_X = 265,
+  DOOR_HALF = 24;
+const GUARDIAN_ID = 2190,
+  PORTAL_X = FIELD - 60;
+const hillSpawns = {
+  boar: [340, 555, 820, 1070, 1240, 1530, 1830, 2100, 445, 930, 1390, 1700],
+  jumper: [690, 1450, 1960, 765, 1280, 2030],
+};
+const stageEnemyCount = hillSpawns.boar.length + oasis.birds.length + hillSpawns.jumper.length + 1;
+let insideDoor = false;
+function visitDoor() {
+  const inside = Math.abs(player.x - DOOR_X) <= DOOR_HALF && player.y >= GROUND - 12;
+  if (inside && !insideDoor) {
+    insideDoor = true;
+    shop();
+    return;
+  }
+  insideDoor = inside;
+}
+function goLobby() {
+  if (modal || scene === 'lobby' || profile.hero < 0) return;
+  if (scene === 'hill') {
+    savedX = player.x;
+    hillMonsters = monsters;
+  } else if (scene === 'gate') {
+    bell = BELL_INTERVAL;
+    invited = false;
+  }
+  scene = 'lobby';
+  insideDoor = false;
+  monsters = [];
+  cam = 0;
+  resetPlayer(440);
+  notify('종탑 광장에 도착했어요. 체력을 회복했어요.');
+  updateHUD();
+}
+function goField() {
+  if (modal || scene === 'hill' || profile.hero < 0) return;
+  if (scene === 'gate') {
+    backHill('전장으로 돌아왔어요.');
+    return;
+  }
+  scene = 'hill';
+  monsters = hillMonsters;
+  hillMonsters = [];
+  resetPlayer(savedX);
+  cam = Math.max(0, Math.min(FIELD - W, player.x - W * 0.46));
+  notify(stageName());
+  updateHUD();
+}
+$('toLobby').onclick = goLobby;
+$('toField').onclick = goField;
+function tone(f, d = 0.12, type = 'sine', delay = 0) {
+  if (!sound) return;
+  try {
+    audioCtx ??= new AudioContext();
+    audioCtx.resume();
+    const o = audioCtx.createOscillator(),
+      v = audioCtx.createGain(),
+      n = audioCtx.currentTime + delay;
+    o.type = type;
+    o.frequency.value = f;
+    v.gain.setValueAtTime(0.075, n);
+    v.gain.exponentialRampToValueAtTime(0.001, n + d);
+    o.connect(v);
+    v.connect(audioCtx.destination);
+    o.start(n);
+    o.stop(n + d);
+  } catch {}
+}
+function notify(msg, secs = 2.6) {
+  wake();
+  $('notice').textContent = msg;
+  toastTime = secs;
+}
+function clearInput() {
+  keys.clear();
+  jump = false;
+}
+function openPanel(kind, html) {
+  clearInput();
+  resetTiming();
+  modal = kind;
+  $('panel').innerHTML = html;
+  $('overlay').hidden = false;
+  $('panel').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+}
+function closePanel() {
+  if (profile.hero < 0) return;
+  if (modal === 'shop' && scene === 'lobby' && insideDoor) {
+    player.x = DOOR_X + DOOR_HALF + 16;
+    insideDoor = false;
+  }
+  modal = '';
+  $('overlay').hidden = true;
+  document.body.classList.remove('choosing');
+  clearInput();
+  document.activeElement?.blur();
+  resetTiming();
+  wake();
+}
+function updateHUD() {
+  syncScene();
+  paintStatus();
+}
+function creature(kind, x, y, patrol) {
+  const gate = scene === 'gate';
+  const area = region();
+  const bonus = gate ? (wave - 1) * 2 : 0;
+  const hp = area.hp - (kind === 'crow' ? 1 : 0) + bonus + (gate ? Math.min(20, profile.wins * 2) : 0);
+  const silver = area.coins + (kind === 'crow' ? 2 : 0) + bonus;
+  return {
+    kind,
+    silver,
+    x,
+    y,
+    home: x,
+    base: y,
+    dir: Math.random() < 0.5 ? -1 : 1,
+    patrol,
+    hp,
+    max: hp,
+    power: area.damage,
+    armor: 0,
+    hit: 0,
+    phase: Math.random() * 5,
+    charge: 0,
+    wait: 0,
+  };
+}
+function populateHill() {
+  // An already defeated guardian marks a completed stage, including older saves.
+  if (profile.defeated.includes(GUARDIAN_ID)) {
+    monsters = [];
+    return;
+  }
+  const boars = hillSpawns.boar.map((x) => creature('boar', x, GROUND, 74));
+  const crows = region().birds.map(([i, x]) => creature('crow', x, region().ledges[i][1] - 10, 45));
+  const jumpers = hillSpawns.jumper.map((x) => creature('jumper', x, GROUND, 62));
+  monsters = [...boars, ...crows, ...jumpers].filter((m) => !profile.defeated.includes(m.home));
+  summonGuardian();
+}
+function summonGuardian() {
+  if (monsters.length || profile.defeated.includes(GUARDIAN_ID)) return;
+  const boss = creature('guardian', GUARDIAN_ID, GROUND, 150);
+  const stats = region().guardian;
+  boss.max = boss.hp = stats.hp;
+  boss.silver = stats.coins;
+  boss.power = stats.power;
+  boss.armor = stats.armor;
+  boss.pulse = stats.period - 0.4;
+  boss.radius = stats.radius;
+  boss.flash = 0;
+  monsters.push(boss);
+}
+function portalOpen() {
+  return scene === 'hill' && !monsters.length && profile.defeated.includes(GUARDIAN_ID);
+}
+function insidePortal(x, y) {
+  return Math.abs(x - PORTAL_X) <= 20 && y >= GROUND - 64;
+}
+function enterPortal() {
+  if (modal || !portalOpen() || !insidePortal(player.x, player.y) || profile.hero < 0) return;
+  tone(620, 0.16);
+  tone(930, 0.24, 'sine', 0.1);
+  profile.cleared = 1;
+  profile.defeated = [];
+  bell = BELL_INTERVAL;
+  invited = false;
+  savedX = 180;
+  resetPlayer(savedX);
+  populateHill();
+  goLobby();
+  save();
+  showVictory();
+  offerRecord(true);
+}
+function addWave() {
+  wave++;
+  monsters = [];
+  for (let i = 0; i < 2 + wave; i++)
+    monsters.push(creature('boar', Math.min(925, 600 + i * 65), GROUND, 50));
+  roundGap = 0;
+  notify('성문 전투 · ' + wave + '번째 무리');
+}
+function enterGate() {
+  if (modal || !invited || scene !== 'hill') return;
+  savedX = player.x;
+  hillMonsters = monsters;
+  scene = 'gate';
+  wave = 0;
+  invited = false;
+  cam = 0;
+  resetPlayer(125);
+  addWave();
+  updateHUD();
+}
+function resetPlayer(x) {
+  Object.assign(player, {
+    x,
+    y: GROUND,
+    vy: 0,
+    hp: maxHP(),
+    ground: true,
+    inv: 1.3,
+    cool: 0,
+    swing: 0,
+  });
+  clearInput();
+  effects = [];
+}
+function backHill(msg) {
+  scene = 'hill';
+  bell = BELL_INTERVAL;
+  invited = false;
+  resetPlayer(savedX);
+  monsters = hillMonsters;
+  hillMonsters = [];
+  cam = Math.max(0, Math.min(FIELD - W, player.x - W * 0.46));
+  notify(msg, 4);
+  updateHUD();
+}
+function rewardWin() {
+  const bonus = 20;
+  profile.coins += bonus;
+  profile.wins++;
+  save();
+  backHill('성문을 지켰어요! 보너스 은화 +' + bonus + '닢');
+  tone(660, 0.3);
+  tone(880, 0.5, 'sine', 0.19);
+}
+function shop() {
+  if (scene === 'gate' || profile.hero < 0 || modal) return;
+  const rows = weapons
+    .map(
+      (weapon, i) =>
+        '<div class="row item">' +
+        shopIcon(i) +
+        '<div><b>' +
+        weapon.name +
+        '</b><small id="weaponInfo' +
+        i +
+        '"></small></div>' +
+        '<button id="weaponBuy' +
+        i +
+        '" data-buy="' +
+        i +
+        '"></button></div>',
+    )
+    .join('');
+  openPanel(
+    'shop',
+    '<div class="emporium"><div class="merchant" aria-hidden="true"></div>' +
+      '<div class="inventory"><div class="row shop-heading"><div><h2>종탑 아래 무기점</h2>' +
+      '<p class="wallet" id="shopWallet"></p></div><button data-close>돌아가기</button></div>' +
+      '<div class="stock">' +
+      rows +
+      '<div class="row item"><span class="shop-art star" aria-hidden="true">✦</span>' +
+      '<div><b id="levelOffer"></b><small>최대 체력 +1 · 모든 공격 +1</small></div>' +
+      '<button id="levelBuy" data-level></button></div></div></div></div>',
+  );
+  updateShop();
+}
+function updateShop() {
+  $('shopWallet').textContent = '보유 은화 ' + profile.coins + '닢 · Lv.' + profile.level;
+  weapons.forEach((weapon, i) => {
+    const owned = profile.owned.includes(i),
+      equipped = profile.weapon === i,
+      button = $('weaponBuy' + i);
+    button.className = equipped ? 'equipped' : '';
+    $('weaponInfo' + i).textContent = weapon.desc + ' · 공격 ' + (weapon.damage + profile.level - 1);
+    button.textContent = equipped ? '장착 중' : owned ? '장착' : weapon.cost + '닢';
+    button.disabled = equipped || (!owned && profile.coins < weapon.cost);
+  });
+  $('levelOffer').textContent = '레벨 ' + (profile.level + 1) + ' 올리기';
+  $('levelBuy').textContent = levelCost() + '닢';
+  $('levelBuy').disabled = profile.coins < levelCost();
+}
+$('panel').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.hasAttribute('data-record')) return offerRecord(true);
+  if (b.hasAttribute('data-close')) return closePanel();
+  if (b.hasAttribute('data-replay')) {
+    closePanel();
+    goField();
+    return;
+  }
+  if (b.dataset.hero !== undefined) {
+    profile.hero = +b.dataset.hero;
+    save();
+    closePanel();
+    notify(hero().line);
+    tone(600);
+    warm(fieldAssets());
+  }
+  if (b.dataset.buy !== undefined) {
+    const i = +b.dataset.buy,
+      w = weapons[i];
+    if (!profile.owned.includes(i)) {
+      if (profile.coins < w.cost) return;
+      profile.coins -= w.cost;
+      profile.owned.push(i);
+    }
+    profile.weapon = i;
+    save();
+    tone(740);
+    updateShop();
+    notify(hero().line);
+  }
+  if (b.hasAttribute('data-level') && profile.coins >= levelCost()) {
+    profile.coins -= levelCost();
+    profile.level++;
+    player.hp = maxHP();
+    save();
+    tone(820);
+    updateShop();
+  }
+  updateHUD();
+};
+$('shop').onclick = () => (modal === 'shop' ? closePanel() : shop());
+$('pause').onclick = pause;
+$('join').onclick = enterGate;
+$('leave').onclick = () => {
+  if (!modal) backHill('모은 은화를 챙겨 전장으로 돌아왔어요.');
+};
+cv.onpointerdown = (e) => {
+  if (modal || e.button !== 0 || e.pointerType === 'touch') return;
+  e.preventDefault();
+  cv.setPointerCapture(e.pointerId);
+  press('Attack');
+};
+cv.onlostpointercapture = () => keys.delete('Attack');
+cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture;
+function press(code) {
+  if (modal || !readyToPlay) return;
+  wake();
+  if (code === 'Attack' && player.cool <= 0) attack();
+  if (code === 'Space' && !keys.has(code)) jump = true;
+  keys.add(code);
+}
+const control = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyJ']);
+onkeydown = (e) => {
+  if (modal === 'record' || e.target.closest?.('dialog')) return;
+  if (modal === 'choose') {
+    selectWithKeys(e);
+    return;
+  }
+  if (e.code === 'Space' && modal) return;
+  if (control.has(e.code)) {
+    e.preventDefault();
+    press(e.code === 'KeyJ' ? 'Attack' : e.code);
+  }
+  if (e.repeat) return;
+  if (e.code === 'KeyE') {
+    modal === 'shop' ? closePanel() : shop();
+  }
+  if (e.code === 'Escape') {
+    if (modal && modal !== 'pause') closePanel();
+    else pause();
+  }
+};
+onkeyup = (e) => keys.delete(e.code === 'KeyJ' ? 'Attack' : e.code);
+onblur = clearInput;
+document.addEventListener('visibilitychange', () => {
+  clearInput();
+  resetTiming();
+  if (document.hidden && !modal) pause();
+  if (!document.hidden) wake();
+});
+document.querySelectorAll('[data-key]').forEach((b) => {
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    press(b.dataset.key);
+  };
+  b.onlostpointercapture = () => keys.delete(b.dataset.key);
+});
+function effect(x, y, text, color) {
+  effects.push({ x, y, text, color, life: 0.85 });
+}
+function attack() {
+  const w = weapons[profile.weapon];
+  player.cool = w.delay;
+  player.swing = 0.2;
+  tone(210, 0.06, 'triangle');
+  for (const m of [...monsters]) {
+    const dx = (m.x - player.x) * player.face,
+      dy = m.y - player.y;
+    if (
+      dx < (profile.weapon === 3 || w.style === 'axe' ? -w.reach : -13) ||
+      dx > w.reach ||
+      dy < -(profile.weapon === 2 || w.style === 'pike' ? 85 : 46) ||
+      dy > 23
+    )
+      continue;
+    const damage = Math.max(1, w.damage + profile.level - 1 - m.armor);
+    m.hp -= damage;
+    m.hit = 0.16;
+    m.x = Math.max(20, Math.min((scene === 'hill' ? FIELD : W) - 20, m.x + player.face * 12));
+    effect(m.x, m.y - 28, '' + damage, '#fff4bb');
+    if (m.hp <= 0) {
+      monsters.splice(monsters.indexOf(m), 1);
+      if (scene === 'hill') profile.defeated.push(m.home);
+      const n = m.silver;
+      profile.coins += n;
+      effect(m.x, m.y - 52, '+' + n + '닢', '#ffe176');
+      save();
+      tone(890, 0.14);
+      if (scene === 'hill' && !monsters.length) {
+        summonGuardian();
+        notify(
+          monsters.length
+            ? '오른쪽 끝에 ' + region().boss + ' 등장!'
+            : '포탈이 열렸어요! 오른쪽 끝의 빛나는 고리로 들어가세요.',
+          5,
+        );
+      }
+    }
+  }
+}
+function takeMonsterHit(monster) {
+  const damage = Math.min(player.hp, monster.power);
+  player.hp -= damage;
+  player.inv = 1.6;
+  effect(player.x, player.y - 44, '−' + damage, '#ffae89');
+  tone(120, 0.15, 'triangle');
+  if (player.hp > 0) return;
+  if (scene === 'gate') {
+    backHill('전장에서 다시 출발해요. 모은 은화는 그대로예요.');
+    offerRecord();
+    return;
+  }
+  resetPlayer(150);
+  offerRecord();
+  notify(
+    monster.kind === 'guardian'
+      ? '회복했어요. 보스의 파동은 점프로 피하세요.'
+      : '성문지기가 하트를 채워 줬어요. 은화는 모두 챙겼어요.',
+  );
+}
+function step(dt) {
+  if (modal) return;
+  t += dt;
+  if (toastTime > 0 && (toastTime -= dt) <= 0) $('notice').textContent = '';
+  const p = player,
+    left = keys.has('ArrowLeft') || keys.has('KeyA'),
+    right = keys.has('ArrowRight') || keys.has('KeyD'),
+    dx = Number(right) - Number(left);
+  const approachingPortal = portalOpen() && !insidePortal(p.x, p.y);
+  p.moving = dx !== 0;
+  if (dx) p.face = dx;
+  p.x = Math.max(15, Math.min((scene === 'hill' ? FIELD : W) - 15, p.x + dx * 208 * dt));
+  if (jump && p.ground) {
+    p.vy = -405;
+    p.ground = false;
+    tone(410, 0.09, 'triangle');
+  }
+  jump = false;
+  const oldY = p.y;
+  p.vy += 965 * dt;
+  p.y += p.vy * dt;
+  p.ground = false;
+  const surfaces = scene === 'hill' ? region().ledges : [];
+  let floor = GROUND;
+  if (p.vy >= 0)
+    for (const [x, y, w] of surfaces)
+      if (oldY <= y + 0.01 && p.y >= y && p.x > x - 6 && p.x < x + w + 6) floor = Math.min(floor, y);
+  if (p.y >= floor) {
+    p.y = floor;
+    p.vy = 0;
+    p.ground = true;
+  }
+  p.cool -= dt;
+  p.swing -= dt;
+  p.inv -= dt;
+  if (scene === 'lobby') {
+    visitDoor();
+    if (modal) return;
+  }
+  if (approachingPortal && insidePortal(p.x, p.y)) {
+    enterPortal();
+    return;
+  }
+  if (scene === 'hill') checkHazard();
+  if (keys.has('Attack') && p.cool <= 0) attack();
+  for (const m of monsters) {
+    m.hit -= dt;
+    let speed = scene === 'gate' ? 44 + wave * 7 + region().speed - 25 : region().speed;
+    if (scene === 'gate') {
+      m.dir = Math.sign(p.x - m.x) || 1;
+      if (Math.abs(p.x - m.x) < 2) speed = 0;
+    } else if (m.kind === 'guardian') {
+      if (Math.abs(p.x - m.x) < 350) {
+        m.dir = Math.sign(p.x - m.x) || 1;
+        speed = region().guardian.speed;
+      } else speed = 0;
+      m.flash = Math.max(0, m.flash - dt);
+      if (Math.abs(p.x - m.x) < m.radius + 25 || m.pulse < 0.8) {
+        m.pulse -= dt;
+        if (m.pulse < 0.8) speed = 0;
+        if (m.pulse <= 0) {
+          m.flash = 0.25;
+          m.pulse = region().guardian.period;
+          if (Math.abs(p.x - m.x) < m.radius && p.y > GROUND - 24 && p.inv <= 0) takeMonsterHit(m);
+        }
+      }
+    } else if (Math.abs(m.x - m.home) > m.patrol) m.dir = m.x > m.home ? -1 : 1;
+    if (m.kind === 'boar') {
+      m.wait -= dt;
+      if (m.wait <= 0 && Math.abs(p.x - m.x) < 140 && Math.abs(p.y - m.y) < 35) {
+        m.dir = Math.sign(p.x - m.x) || 1;
+        m.charge = 0.92;
+        m.wait = region().chargeWait;
+      }
+      if (m.charge > 0) {
+        m.charge -= dt;
+        speed = m.charge > 0.52 ? 0 : 145;
+      }
+    }
+    if (m.hit <= 0)
+      m.x = Math.max(14, Math.min((scene === 'hill' ? FIELD : W) - 14, m.x + m.dir * speed * dt));
+    if (m.kind === 'jumper') m.y = m.base - region().jump * Math.max(0, Math.sin(3 * t + m.phase));
+    if (m.kind === 'crow') m.y = m.base + Math.sin(t * 3 + m.phase) * 8;
+    if (p.inv <= 0 && m.hit <= 0 && Math.abs(m.x - p.x) < 22 && Math.abs(m.y - p.y) < 25) {
+      takeMonsterHit(m);
+      break;
+    }
+  }
+  if (scene === 'hill') {
+    cam = Math.max(0, Math.min(FIELD - W, p.x - W * 0.46));
+    if (!invited) {
+      bell -= dt;
+      if (bell <= 5 && !images.has('oasis-gate')) warm(['oasis-gate']);
+      if (bell <= 0) {
+        bell = 0;
+        invited = true;
+        tone(523, 0.9);
+        tone(784, 0.85, 'sine', 0.35);
+        notify('댕~! 성문 전투에 참가할 수 있어요.', 4);
+      }
+    }
+  } else if (scene === 'gate' && !monsters.length) {
+    roundGap += dt;
+    if (roundGap > 0.9) {
+      if (wave < 3) addWave();
+      else rewardWin();
+    }
+  }
+  for (const e of effects) {
+    e.life -= dt;
+    e.y -= 24 * dt;
+  }
+  if (effects.length && effects[0].life <= 0) effects = effects.filter((e) => e.life > 0);
+}
+function rect(x, y, w, h, c) {
+  g.fillStyle = c;
+  g.fillRect(Math.round(x), Math.round(y), w, h);
+}
+function drawPortal() {
+  const x = Math.round(PORTAL_X - cam),
+    y = GROUND - 36;
+  if (x > W + 50) return;
+  g.save();
+  drawOasisPortal(x);
+  rect(x - 44, y - 64, 88, 18, '#203143');
+  g.fillStyle = '#d8fff6';
+  g.font = 'bold 12px system-ui';
+  g.textAlign = 'center';
+  g.fillText('오아시스 완료', x, y - 51);
+  g.restore();
+}
+function draw() {
+  beginPaint();
+  if (scene === 'hill') fieldTerrain();
+  if (portalOpen()) drawPortal();
+  const edge = 72;
+  for (const m of monsters) {
+    const x = m.x - cam;
+    if (x < cropX - edge || x > cropX + viewWidth + edge) continue;
+    const bob = Math.abs(Math.sin(t * 8 + m.phase)) * 2;
+    g.globalAlpha = m.hit > 0 ? 0.55 : 1;
+    const area = region(),
+      guard = m.kind === 'guardian';
+    drawOasisMonster(m, x, bob);
+    if (guard) {
+      const center = Math.min(cropX + viewWidth - 65, Math.max(cropX + 65, x));
+      const top = m.y - 109,
+        half = 60;
+      g.font = 'bold 11px system-ui';
+      g.textAlign = 'center';
+      g.fillStyle = '#234944ef';
+      g.fillRect(center - half, top, 2 * half, 22);
+      g.fillStyle = '#ffe39c';
+      g.fillText(area.boss, center, top + 16);
+      g.textAlign = 'left';
+      rect(center - 44, top + 25, 88, 5, '#4a3036');
+      rect(center - 43, top + 26, (86 * m.hp) / m.max, 3, '#edab62');
+      if (m.pulse < 0.8 || m.flash > 0) {
+        rect(x - m.radius, GROUND - 4, 2 * m.radius, m.flash > 0 ? 8 : 3, area.bright);
+        {
+          g.lineWidth = 3;
+          g.strokeStyle = '#453229';
+          g.strokeText(area.spell + '!', center - 26, top - 7);
+        }
+        g.fillStyle = '#fff6d4';
+        g.fillText(area.spell + '!', center - 26, top - 7);
+      }
+    }
+    g.globalAlpha = 1;
+    if (!guard && scene === 'hill' && Math.abs(m.x - player.x) < 100) {
+      const label = m.kind === 'crow' ? area.fly : m.kind === 'jumper' ? area.jumper : area.ground;
+      const labelY = m.y - 50;
+      g.font = 'bold 10px system-ui';
+      g.lineWidth = 3;
+      g.strokeStyle = '#332d2a';
+      g.strokeText(label, x - 20, labelY);
+      g.fillStyle = '#fff6d6';
+      g.fillText(label, x - 20, labelY);
+    }
+    if (m.charge > 0.52) {
+      g.fillStyle = '#ffdb79';
+      g.font = 'bold 18px system-ui';
+      g.fillText('!', x + 19, m.y - 31);
+    }
+    if (!guard && m.hp < m.max) {
+      const barY = m.y - 46;
+      rect(x - 13, barY, 26, 4, '#443934');
+      rect(x - 12, barY + 1, (24 * m.hp) / m.max, 2, '#f09f75');
+    }
+  }
+  g.globalAlpha = scene !== 'lobby' && player.inv > 0 && Math.sin(t * 35) > 0 ? 0.5 : 1;
+  if (profile.hero >= 0) drawOasisHero(player.x - cam);
+  g.globalAlpha = 1;
+  g.textAlign = 'center';
+  g.font = 'bold 16px system-ui';
+  for (const e of effects) {
+    if (e.x - cam < cropX - 50 || e.x - cam > cropX + viewWidth + 50) continue;
+    g.strokeStyle = '#34302b';
+    g.lineWidth = 3;
+    g.strokeText(e.text, e.x - cam, e.y);
+    g.fillStyle = e.color;
+    g.fillText(e.text, e.x - cam, e.y);
+  }
+  g.textAlign = 'left';
+}
+populateHill();
+hillMonsters = monsters;
+monsters = [];
+resetPlayer(440);
+updateHUD();
+if (profile.hero < 0) choose();
+else warm(fieldAssets());
+fitSurface();
+new ResizeObserver(fitSurface).observe(cv);
+window.addEventListener('resize', fitSurface);

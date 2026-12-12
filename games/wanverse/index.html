@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta name="robots" content="noindex, nofollow">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#102d32" />
+    <title>WanVerse · 원버스</title>
+    <link rel="icon" href="art/crest.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <symbol id="volume" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14" />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+        </symbol>
+        <symbol id="stall" viewBox="0 0 24 24">
+          <path
+            d="M4 13v8h16v-8M2 9l3-6h14l3 6q0 5-5 2-2 3-5 0-2 3-5 0-5 3-5-2zM9 21v-5h6v5M9 3 8 8m7-5 1 5"
+          />
+        </symbol>
+        <symbol id="bell-icon" viewBox="0 0 24 24">
+          <path d="M4 17c4-4-1-13 8-13s4 9 8 13H4Zm6 3q2 2 4 0M12 2v2" />
+        </symbol>
+        <symbol id="pin" viewBox="0 0 24 24">
+          <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </symbol>
+        <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+        <symbol id="coin" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="#f8c363" stroke="#ffecb1" />
+          <path d="M12 6 16 12 12 18 8 12Z" fill="#a15f2e" stroke="none" />
+        </symbol>
+        <symbol id="back" viewBox="0 0 24 24">
+          <path d="M3 11 12 3 21 11M5 10v10h5v-6h4v6h5V10" />
+        </symbol>
+        <symbol id="pointer" viewBox="0 0 24 24">
+          <rect x="5" y="2" width="14" height="20" rx="7" />
+          <path d="M12 3v6H5" />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <header>
+        <h1><img src="art/crest.png" alt="" />WanVerse</h1>
+        <div class="tools">
+          <button id="shop">
+            <svg><use href="#stall" /></svg>무기점
+          </button>
+          <button id="sound" aria-label="소리 켜기" title="소리 켜기">
+            <svg><use href="#muted" /></svg>
+          </button>
+          <button id="pause" aria-label="일시 정지" title="일시 정지 (Esc)">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4" /></svg>
+          </button>
+          <button id="fullscreen" aria-label="전체 화면" title="전체 화면">
+            <svg><use href="#expand" /></svg>
+          </button>
+        </div>
+      </header>
+      <section id="stage" aria-label="게임">
+        <div id="world">
+          <div id="scenery" aria-hidden="true"></div>
+          <canvas
+            id="game"
+            width="960"
+            height="420"
+            aria-label="종탑 광장과 사냥터, 성문 전투"
+          ></canvas>
+          <button id="entrance">
+            <svg><use href="#stall" /></svg>무기점
+          </button>
+        </div>
+        <div id="hud">
+          <div id="face"></div>
+          <div class="profile">
+            <div class="row">
+              <b id="stats"></b
+              ><span class="coins"
+                ><svg><use href="#coin" /></svg><b id="money"></b
+              ></span>
+            </div>
+            <div id="health">
+              <progress id="hp" aria-label="체력"></progress><span id="hpValue"></span>
+            </div>
+          </div>
+        </div>
+        <div class="place">
+          <svg><use href="#pin" /></svg><span id="location"></span>
+        </div>
+        <div id="notice" role="status"></div>
+        <nav id="travel" aria-label="장소 이동">
+          <button id="toField" class="gold">
+            <span id="fieldLabel">전장으로</span><svg><use href="#next" /></svg>
+          </button>
+          <button id="toLobby">
+            <svg><use href="#back" /></svg>로비로
+          </button>
+        </nav>
+        <div id="loading" hidden>
+          <span id="loadingText"></span><button id="retry" hidden>다시 시도</button>
+        </div>
+      </section>
+      <div class="foot">
+        <div class="status">
+          <svg><use href="#bell-icon" /></svg><strong id="bell"></strong>
+          <button class="gold" id="join" hidden>성문 전투 참가</button
+          ><button id="leave" hidden>전장 복귀</button>
+        </div>
+        <div class="help">
+          <span><kbd>←</kbd><kbd>→</kbd> 이동</span><span><kbd>Space</kbd> 점프</span>
+          <span
+            ><svg><use href="#pointer" /></svg> 좌클릭 / <kbd>J</kbd> 공격</span
+          ><span><kbd>E</kbd> 무기점</span>
+        </div>
+      </div>
+      <div class="touch">
+        <div>
+          <button data-key="ArrowLeft" aria-label="왼쪽">←</button
+          ><button data-key="ArrowRight" aria-label="오른쪽">→</button>
+        </div>
+        <div>
+          <button data-key="Space">점프</button><button data-key="Attack" class="gold">공격</button>
+        </div>
+      </div>
+    </main>
+    <div id="overlay" hidden>
+      <section
+        id="panel"
+        class="panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="게임 메뉴"
+      ></section>
+    </div>
+    <template id="title">
+      <div class="title-art">
+        <img src="art/crest.png" alt="" />
+        <svg viewBox="0 0 690 140" role="img" aria-label="WanVerse">
+          <defs>
+            <linearGradient id="letter" x2="0" y2="1">
+              <stop stop-color="#fffef1" />
+              <stop offset=".51" stop-color="#ffedba" />
+              <stop offset=".55" stop-color="#ffda83" />
+              <stop offset="1" stop-color="#e7a64e" />
+            </linearGradient>
+            <text
+              id="wordmark"
+              text-anchor="middle"
+              x="345"
+              y="111"
+              textLength="632"
+              lengthAdjust="spacingAndGlyphs"
+            >
+              WanVerse
+            </text>
+          </defs>
+          <g stroke-linejoin="round">
+            <use href="#wordmark" y="6" stroke="#0f363c" stroke-width="15" />
+            <use href="#wordmark" stroke="#12434a" stroke-width="14" />
+            <use href="#wordmark" y="3" stroke="#ae702b" stroke-width="4" />
+            <use href="#wordmark" stroke="#fff4cc" stroke-width="2" fill="url(#letter)" />
+          </g>
+        </svg>
+        <div class="subtitle">원버스</div>
+      </div>
+    </template>
+    <script src="../../lib/5rak.js"></script>
+    <script src="world.js"></script>
+    <script src="oasis.js"></script>
+    <script src="obstacles.js"></script>
+    <script src="renderer.js"></script>
+    <script src="interface.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
