@@ -37,6 +37,18 @@
       "addedAt": "2026-12-06"
     },
     {
+      "slug": "raise-doumy",
+      "title": "DOUMY 3 더미를 키워라!",
+      "team": "team1",
+      "type": "html",
+      "status": "coming",
+      "hidden": false,
+      "score": { "order": "high", "unit": "점" },
+      "thumb": "thumb.jpg",
+      "summary": "아기 더미의 표정을 보며 일주일 동안 돌봐요. 마지막 날이 지나면 성장 앨범에서 얼마나 자랐는지 확인해요.",
+      "addedAt": "2026-12-13"
+    },
+    {
       "slug": "wanted-killer",
       "title": "현상수배 킬러",
       "team": "team2",

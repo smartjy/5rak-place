@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DOUMY 3 더미를 키워라! · 아기 더미의 일주일</title>
+<style>
+@font-face{font-family:Jua;src:url('assets/Jua-Regular.ttf') format('truetype');font-display:swap}
+:root{--bg:#bfe6dc;--panel:#fffdf6;--fg:#2a1f45;--muted:#6a5d86;--accent:#ff5a7a;
+  --shadow:#c2304f;--purple:#8b5cf6;--mint:#2fbf9b;--line:#d7ede7;--soft:#e4f8ee}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);text-align:center;word-break:keep-all;
+  font:18px/1.35 Jua,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-tap-highlight-color:transparent}
+#back{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:calc(60px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom))}
+.card{background:var(--panel);border:4px solid var(--mint);border-radius:28px;
+  box-shadow:0 10px 0 rgba(20,90,80,.35);width:min(468px,100%);padding:22px 25px 26px}
+h1,h2,p,ol{margin:0;font-weight:400}
+h1{font-size:clamp(46px,13vw,76px);line-height:1;color:var(--mint);text-shadow:4px 4px 0 #ffcf3f}
+.sub{font-size:26px;color:var(--accent);margin-top:6px}
+h2{font-size:clamp(24px,6.6vw,30px);line-height:1.2;overflow-wrap:anywhere}
+button,input{font:inherit;touch-action:manipulation}
+button{border:0;border-radius:999px;padding:10px 26px;color:white;font-size:22px;
+  background:var(--accent);box-shadow:0 5px 0 var(--shadow);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+button:focus-visible,input:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
+button.ghost{border:3px solid var(--mint);color:var(--fg);background:transparent;
+  box-shadow:none;font-size:18px;padding:8px 15px}
+@media(hover:hover){button.ghost:not(:disabled):hover{background:var(--soft)}}
+nav{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:7px}
+nav button{font-size:18px;padding:7px 13px;box-shadow:none;background:rgba(42,31,69,.77)}
+#stage{position:relative;width:min(100%,340px);aspect-ratio:2;margin:4px auto}
+#art{width:100%;height:100%;display:block}
+#target{position:absolute;width:55px;height:55px;padding:0;font-size:30px;line-height:1;transform:translate(-50%,-50%);
+  background:#fff9df;border:3px solid #ffcf3f;box-shadow:0 3px 0 #efae2d}
+#message{font-size:21px;line-height:1.35;margin:6px 0;white-space:pre-line;overflow-wrap:anywhere}
+#hint,.muted{white-space:pre-line;font-size:16px;color:var(--muted)}
+#newPet{margin:16px auto 0}
+#newPet label{display:block;margin-bottom:6px}
+input{width:100%;min-width:0;background:var(--panel);color:var(--fg);text-align:center;
+  padding:9px 12px;border:3px solid var(--mint);border-radius:16px;font-size:20px}
+input::placeholder{color:var(--muted);opacity:.85}
+#newPet button{margin-top:15px}
+#warning{color:#c2304f;font-size:17px;margin:12px 0 0}
+#days{display:flex;gap:5px;justify-content:center;margin-top:10px;list-style:none;padding:0}
+#days li{flex:1;border:2px solid var(--line);border-radius:12px;padding:4px 0;color:var(--muted);font-size:16px}
+#days .done{background:var(--soft);color:var(--fg)}
+#days .absent{background:#f4e7fb;color:#755092}
+#days .today{background:var(--mint);color:#142e32;border-color:var(--mint)}
+#days .partial{background:#ffefae;color:#554027}
+#label{font-size:19px;margin-bottom:4px;color:var(--accent)}
+#controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:15px}
+#controls.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#controls.grid button{border-radius:16px;font-size:19px;min-height:50px;padding:7px;display:flex;align-items:center;justify-content:center;gap:6px}
+#controls button:disabled{background:var(--soft);color:var(--muted);border-color:var(--line);cursor:default;transform:none}
+#controls .want{border-color:var(--accent);box-shadow:0 3px 0 var(--accent)}
+#controls .wide{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:10px;text-align:left;border-radius:16px;overflow-wrap:anywhere}
+.wide small{text-align:right;font-size:16px;color:var(--muted)}
+#players{width:100%;max-height:28vh;overflow:auto;display:grid;gap:8px;padding:5px}
+#score{margin-top:12px;color:var(--purple);font-size:23px}
+dialog{color:var(--fg);font:inherit;max-height:88dvh}
+dialog::backdrop{background:rgba(20,40,50,.45)}
+#records{padding:0;list-style:none;margin:12px 0 18px;text-align:left}
+#records li{padding:9px 0;border-bottom:2px solid var(--line);overflow-wrap:anywhere}
+#records small{display:block;font-size:16px;color:var(--muted);margin-top:3px}
+#records button{width:100%;text-align:left;border-radius:16px}
+#records strong{float:right;font-weight:400;color:var(--purple)}
+#logIntro{margin:8px 0}
+@media(max-width:440px),(max-height:680px){
+  .card{padding:16px 14px 21px}
+  #stage{width:min(100%,285px)}
+  #message{font-size:18px}
+  #controls.grid button{font-size:17px;padding:6px 2px;min-height:46px}
+  #controls{margin-top:11px}
+  .sub{font-size:22px}
+  #days li{font-size:14px}
+  #hint,.muted{font-size:15px}
+  button{font-size:20px;padding:10px 18px}
+  nav button{padding:7px 10px;font-size:17px}
+}
+@media(max-height:525px) and (min-width:620px){
+  main{padding-top:55px;padding-bottom:17px}
+  main .card{display:grid;grid-template-columns:46% 54%;align-items:center;width:min(740px,100%);padding:12px}
+  #info{grid-column:2;grid-row:1/3;padding:4px 10px}
+  #stage{width:245px}
+  h1{font-size:45px}
+  #days{gap:2px}
+  #newPet{margin-top:8px}
+}
+@media(prefers-color-scheme:dark){
+ :root{--panel:#241d3a;--fg:#f4f0ff;--muted:#ccbfde;--purple:#bc9bff;--line:#51436d;--soft:#315353}
+ #warning{color:#ff9baf}
+}
+/* 1편 할로윈 맵처럼 나쁜 더미가 자란 밤에는 보라색과 주황색을 써요. */
+body.mischief{
+  --panel:#302042;--fg:#fff6e9;--muted:#e2d4f2;--accent:#ffb358;--purple:#ffbf74;
+  --mint:#ad86ed;--line:#664b86;--soft:#4b326c;--shadow:#9e3e22;
+}
+.mischief #days .absent{background:#513c69;color:#ebdbff}
+.mischief nav button{background:#543977}
+.mischief #days .partial{background:#ffbd72;color:#452645}
+.mischief button:not(.ghost):not(nav button){color:#331c20}
+</style>
+</head>
+<body>
+<canvas id="back" aria-hidden="true"></canvas>
+<nav aria-label="게임 메뉴">
+  <button id="home" hidden>🏠 처음</button>
+  <button id="journal" hidden>📖 일지</button>
+  <button id="album" hidden>🏅 성장 앨범</button>
+  <button id="sound" aria-label="소리 끄기">🔊</button>
+</nav>
+<main>
+  <section class="card" aria-label="아기 더미 키우기">
+    <header>
+      <div id="title"><h1>DOUMY 3</h1><p class="sub">더미를 키워라!</p></div>
+      <div id="petHeader" hidden>
+        <p id="label"></p><h2 id="headline"></h2>
+        <ol id="days" aria-label="일주일 기록"></ol>
+      </div>
+    </header>
+    <div id="stage">
+      <canvas width="680" height="340" id="art" aria-hidden="true"></canvas>
+      <button id="target" hidden></button>
+    </div>
+    <div id="info">
+      <div aria-live="polite" aria-atomic="true">
+        <p id="message"></p><p id="hint"></p><p id="score" hidden></p>
+      </div>
+      <div id="controls" hidden></div>
+      <form id="newPet" hidden>
+        <label for="nick">키우는 사람의 별명</label>
+        <input id="nick" required maxlength="8" autocomplete="off" spellcheck="false" placeholder="진짜 이름 말고 별명 (1~8글자)">
+        <button>아기 더미 만나기</button>
+      </form>
+      <p id="warning" role="alert" hidden></p>
+    </div>
+  </section>
+</main>
+<dialog class="card" aria-labelledby="logTitle">
+  <h2 id="logTitle"></h2><p id="logIntro" class="muted"></p>
+  <ol id="records"></ol>
+  <form method="dialog"><button>닫기</button></form>
+</dialog>
+<script src="../../lib/5rak.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const log=document.querySelector('dialog');
+const KEY='doumy3-pet-v1';
+const DAYS=7, DAY=86400000;
+const today=()=>Math.floor((Date.now()+9*3600000)/DAY); // 한국 시간 자정
+function dateLabel(day){
+  const d=new Date(day*DAY);
+  return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';
+}
+const activities=[
+  {icon:'🍼',name:'밥 먹이기',want:'배가 꼬르륵! 밥 먹고 싶어.',guide:'우유병을 눌러 한 모금씩 먹여 줘요.',reply:'냠냠! 배가 든든해졌어.',targets:[[25,56],[39,53],[51,50]]},
+  {icon:'🫧',name:'목욕하기',want:'뿔까지 뽀득뽀득 씻고 싶어!',guide:'몸에 붙은 비눗방울을 톡톡 터뜨려요.',reply:'보송보송해! 좋은 냄새도 나.',targets:[[38,37],[61,44],[45,67],[57,25]]},
+  {icon:'⚽',name:'공놀이',want:'나랑 같이 공놀이 하자!',guide:'더미가 던진 공을 눌러 받아 줘요.',reply:'우와, 다 받았다! 다음엔 더 높이 던질래.',targets:[[20,69],[77,31],[30,24],[82,65]]},
+  {icon:'💗',name:'안아 주기',want:'오늘은 꼭 안아 줘.',guide:'하트를 눌러 더미를 꼭 안아 줘요.',reply:'따뜻해. 네가 와서 좋아!',targets:[[29,41],[71,41],[50,62]]},
+  {icon:'📖',name:'책 읽어 주기',want:'내가 좋아하는 동화 또 읽어 줄래?',guide:'책을 눌러 다음 장을 읽어 줘요.',reply:'내일은 내가 주인공인 이야기 어때?',targets:[[50,75],[50,75],[50,75]]},
+  {icon:'🎵',name:'자장가',want:'잠이 안 와. 노래 불러 줄래?',guide:'음표를 눌러 자장가를 불러 줘요.',reply:'하암… 네 목소리가 제일 좋아.',targets:[[27,59],[71,40],[35,23]]}
+];
+const story=['작은 별이 밤하늘에서 길을 잃었대.','아기 더미가 뿔에 별을 태우고…','폴짝! 별을 하늘로 돌려보냈대.'];
+const completed=(day,i)=>day?.taps[i]===activities[i].targets.length;
+const doneCount=day=>activities.filter((a,i)=>completed(day,i)).length;
+const isGood=score=>score>=60;
+const ending=score=>isGood(score)?'착한 더미':'나쁜 더미';
+
+// 매일 필요한 관심은 그날 아침의 인성에 따라 정해져요.
+// 처음 만났을 때 한 번 뽑은 난수를 저장하고, 일지로 점수 변화를 다시 계산해요.
+function evaluatePet(pet,now){
+  const elapsed=Math.max(0,Math.min(DAYS,now-pet.start));
+  const finished=elapsed===DAYS;
+  const initial=1+Math.floor(pet.roll*100);
+  let value=initial;
+  const days=[];
+  for(let i=0;i<DAYS;i++){
+    const before=value, need=before<=33?6:before<=66?5:4;
+    const visit=pet.visits[i], count=doneCount(visit), full=count===need;
+    const wish=(pet.favorite+i)%4;
+    const listened=visit?.first===wish;
+    if(i<elapsed){
+      const change=full?10+(listened?2:0):!visit?-10:Math.round(16*count/need)-8;
+      value=Math.max(1,Math.min(100,before+change));
+    }
+    const status=i>elapsed?'아직':!visit?'미접속':full?'완료':count?'돌보는 중':'접속';
+    days.push({before,after:value,need,count,full,wish,visit,status});
+  }
+  return {elapsed,finished,initial,value,days,current:days[elapsed]};
+}
+
+let pets=[], petId=null, view='home', active=-1, seenDate=today(), dialogMode='';
+let state=null, feedback='', lastMove=0, lastAction=-1, storageReady=true;
+function warn(msg){$('warning').hidden=!msg;$('warning').textContent=msg;}
+function readPets(){
+  try{
+    const data=JSON.parse(localStorage.getItem(KEY)||'[]');
+    if(!Array.isArray(data)) throw Error();
+    pets=data;storageReady=true;
+  }catch{
+    storageReady=false;
+    warn('저장된 기록을 읽지 못했어요. 이 브라우저에서 저장을 허용한 뒤 다시 열어 주세요.');
+  }
+}
+function save(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(pets));
+    warn('');return true;
+  }catch{
+    warn('저장하지 못했어요. 브라우저 저장 공간과 설정을 확인해 주세요.');
+    readPets();return false;
+  }
+}
+const selected=()=>pets.find(p=>p.id===petId);
+function blankVisit(){return {taps:[0,0,0,0,0,0],first:null};}
+function makeId(){
+  return Array.from(crypto.getRandomValues(new Uint32Array(3)),x=>x.toString(16).padStart(8,'0')).join('');
+}
+function button(label,fn,style='ghost'){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+  btn.className=style;btn.onclick=fn;$('controls').append(btn);return btn;
+}
+function message(text,hint=''){
+  $('message').textContent=text;$('hint').textContent=hint;
+}
+function prepare(mode){
+  view=mode;
+  document.body.classList.toggle('mischief',mode==='end' && !isGood(state.value));
+  $('title').hidden=mode!=='home';
+  $('home').hidden=mode==='home';
+  $('album').hidden=mode!=='home'||!pets.length;
+  $('journal').hidden=mode==='home';
+  $('petHeader').hidden=mode==='home';
+  $('newPet').hidden=true;
+  $('target').hidden=true;
+  $('score').hidden=true;$('score').textContent='';
+  $('controls').replaceChildren();$('controls').className='';$('controls').hidden=false;
+}
+function home(adopt=false){
+  readPets();seenDate=today();petId=null;active=-1;state=null;feedback='';lastAction=-1;
+  prepare('home');
+  $('nick').value='';
+  const babies=pets.filter(p=>seenDate<p.start+DAYS);
+  if(babies.length&&!adopt){
+    message('오늘은 누구의 더미를 돌볼까요?','같은 브라우저에서 내 별명을 골라요.');
+    const list=document.createElement('div');list.id='players';$('controls').append(list);
+    babies.forEach(p=>{
+      const s=evaluatePet(p,seenDate),d=s.current;
+      const btn=button(p.nick+' · '+(s.elapsed+1)+'일차',()=>enter(p.id),'ghost wide');
+      const badge=document.createElement('small');
+      badge.textContent=d.full?'오늘 완료':d.visit?'계속 돌보기':'기다리는 중';
+      btn.append(badge);list.append(btn);
+    });
+    button('다른 별명으로 시작',()=>home(true),'ghost');
+  }else if(pets.length&&!adopt){
+    message('아기 더미가 다 자랐어요!','성장 앨범에서 일주일의 기록을 확인해요.');
+    button('성장 앨범 보기',()=>openLog('album'),'');
+    button('새로 키우기',()=>home(true));
+  }else{
+    message('아기 더미와 함께하는 7일','매일 찾아와 돌봐 주세요. 7일이 지나면\n어떤 더미로 자랐는지 알 수 있어요.');
+    $('newPet').hidden=false;
+    if(pets.length) button('돌아가기',()=>home());
+    else $('controls').hidden=true;
+  }
+}
+$('newPet').onsubmit=e=>{
+  e.preventDefault();readPets();if(!storageReady)return;
+  const nick=$('nick').value.trim().normalize('NFC');
+  if(!nick){warn('별명을 지어 주세요.');return;}
+  const now=today();
+  const existing=pets.find(p=>p.nick===nick&&now<p.start+DAYS);
+  if(existing){enter(existing.id);return;}
+  const baby={id:makeId(),nick,start:now,roll:Math.random(),favorite:Math.floor(Math.random()*4),visits:[blankVisit()]};
+  pets.unshift(baby);
+  if(save())enter(baby.id);
+};
+function enter(id){
+  readPets();if(!storageReady)return;
+  petId=id;active=-1;feedback='';lastAction=-1;seenDate=today();
+  const p=selected();
+  if(!p){home();return;}
+  const day=seenDate-p.start;
+  if(day<0){home();warn('기기 날짜가 처음 만난 날보다 빨라요. 날짜를 확인해 주세요.');return;}
+  if(day<DAYS&&!p.visits[day]){
+    p.visits[day]=blankVisit();
+    if(!save()){home();return;}
+  }
+  startAudio();tune([523,659,784]);renderPet();window.scrollTo(0,0);
+};
+$('home').onclick=()=>home();
+function renderPet(){
+  const p=selected();
+  state=evaluatePet(p,seenDate);
+  const {elapsed,finished,current:d,days}=state;
+  prepare(finished?'end':'care');
+  $('label').textContent=p.nick+'의 더미 · '+(finished?'7일 완료':(elapsed+1)+'일차');
+  $('headline').textContent=finished?ending(state.value)+'로 자랐어요!':'아기 더미 키우기';
+  $('days').replaceChildren();
+  days.forEach((day,i)=>{
+    const li=document.createElement('li');
+    li.className=i===elapsed?'today':i>elapsed?'':day.full?'done':day.visit?'partial':'absent';
+    li.textContent=day.full?'✓':i<elapsed&&!day.visit?'–':(i+1)+'일';
+    li.setAttribute('aria-label',(i+1)+'일차 '+day.status);
+    $('days').append(li);
+  });
+  if(finished){
+    message(isGood(state.value)?'“이젠 내가 작은 친구들을 돌볼래!”':'“히히, 오늘은 누구를 골려 줄까?”',
+      dateLabel(p.start)+' ~ '+dateLabel(p.start+6)+' · '+p.visits.filter(Boolean).length+'일 접속');
+    $('score').hidden=false;
+    $('score').textContent='인성 '+state.initial+' → '+state.value+' / 100';
+    button('오락실에 기록 남기기',()=>FiveRak.submitScore(state.value),'');
+    button('오락실 랭킹 보기',()=>location.href='../../rank.html?game=raise-doumy');
+    button('성장 일지',()=>openLog('journal'),'');
+    button('성장 앨범',()=>openLog('album'));
+    return;
+  }
+  if(!d.visit){
+    message('새로운 하루가 시작됐어요.','오늘도 아기 더미를 만나러 갈까요?');
+    button('오늘 돌보기',()=>enter(p.id),'');return;
+  }
+  if(d.full){
+    message(elapsed===6?'7일째 돌봄을 마쳤어요!':'오늘도 고마워. 잘 자!',
+      elapsed===6?'오늘 밤 12시가 지나면 성장 결과가 열려요.':'내일 또 만나요. 한국 시간 자정에 새 하루가 시작돼요.');
+    button('성장 일지 보기',()=>openLog('journal'));
+    button('처음으로',()=>home(),'');
+    return;
+  }
+  if(active>=0 && !completed(d.visit,active)){
+    const a=activities[active], n=d.visit.taps[active];
+    const [x,y]=a.targets[n],target=$('target');
+    target.hidden=false;target.textContent=a.icon;
+    target.style.left=x+'%';target.style.top=y+'%';
+    target.setAttribute('aria-label',a.name+' '+(n+1)+'번째');
+    message(active===4?story[n]:a.guide, a.name+' · '+n+' / '+a.targets.length);
+    button('돌봄 목록으로',()=>{active=-1;feedback='';renderPet();});
+    return;
+  }
+  active=-1;
+  const request=!completed(d.visit,d.wish)?d.wish:activities.findIndex((a,i)=>!completed(d.visit,i));
+  message(feedback||activities[request].want,'오늘의 돌봄 '+d.count+' / '+d.need+' · 분홍색부터 해 볼까요?');
+  $('controls').className='grid';
+  activities.slice(0,d.need).forEach((a,i)=>{
+    const done=completed(d.visit,i);
+    const btn=button((done?'✓':a.icon)+' '+a.name,()=>{
+      if(refreshDate()) return;
+      active=i;feedback='';startAudio();tune([494,659]);renderPet();
+      $('target').focus({preventScroll:true});
+    },i===request?'ghost want':'ghost');
+    btn.disabled=done;
+    if(i===request)btn.setAttribute('aria-label',a.name+' (지금 바라는 일)');
+  });
+}
+$('target').onclick=()=>{
+  if(refreshDate()||active<0)return;
+  readPets();if(!storageReady)return;
+  const p=selected();
+  if(!p){home();return;}
+  const d=p.visits[seenDate-p.start];
+  if(!d||completed(d,active)){active=-1;renderPet();return;}
+  const a=activities[active];
+  const n=++d.taps[active];
+  if(completed(d,active)&&d.first===null)d.first=active;
+  if(!save()){renderPet();return;}
+  lastAction=active;lastMove=performance.now();startAudio();
+  if(completed(d,active)){
+    feedback=a.reply;active=-1;tune([659,784,1046]);
+  }else note([523,659,784,880][n-1],.26,.105);
+  renderPet();
+  if(state.current?.full)tune([523,784,1046,1318],150);
+};
+
+function openLog(mode){
+  if(refreshDate())return;
+  readPets();if(!storageReady)return;
+  dialogMode=mode;
+  const records=$('records');
+  records.replaceChildren();
+  if(mode==='album'){
+    $('logTitle').textContent='🏅 성장 앨범';
+    $('logIntro').textContent='이 브라우저에서 7일을 마친 더미만 보여요.';
+    for(const p of pets){
+      const result=evaluatePet(p,seenDate);
+      if(!result.finished) continue;
+      const li=document.createElement('li'),btn=document.createElement('button'),extra=document.createElement('small');
+      btn.type='button';btn.className='ghost';
+      btn.textContent=p.nick+' · '+ending(result.value);
+      extra.textContent=dateLabel(p.start)+' ~ '+dateLabel(p.start+6)+' · 인성 '+result.initial+' → '+result.value;
+      btn.append(extra);li.append(btn);records.append(li);
+      btn.onclick=()=>{log.close();enter(p.id);};
+    }
+    if(!records.childElementCount)$('logIntro').textContent='아직 7일을 마친 더미가 없어요. 다 자라면 여기에 별명과 함께 남아요.';
+  }else{
+    const p=selected();if(!p)return;
+    const result=evaluatePet(p,seenDate);
+    $('logTitle').textContent=p.nick+'의 성장 일지';
+    $('logIntro').textContent=result.finished?'인성 '+result.initial+' → '+result.value+' · '+ending(result.value):
+      dateLabel(p.start+7)+' 0시에 성장 결과가 열려요. (한국 시간)';
+    result.days.forEach((d,i)=>{
+      const li=document.createElement('li'),extra=document.createElement('small');
+      const status=d.status==='돌보는 중'&&i<result.elapsed?'일부 돌봄':d.status;
+      li.textContent=(i+1)+'일 · '+dateLabel(p.start+i)+' · '+status;
+      if(result.finished){
+        const change=document.createElement('strong');change.textContent=d.before+' → '+d.after;li.prepend(change);
+      }
+      if(d.visit){
+        const items=activities.filter((a,j)=>completed(d.visit,j)).map(a=>a.name);
+        extra.textContent=items.join(' · ')||'아직 마친 돌봄이 없어요.';
+        li.append(extra);
+      }
+      records.append(li);
+    });
+  }
+  if(!log.open)log.showModal();
+  log.scrollTop=0;
+}
+$('journal').onclick=()=>openLog('journal');
+$('album').onclick=()=>openLog('album');
+function refreshDate(){
+  if(today()===seenDate)return false;
+  seenDate=today();active=-1;feedback='';lastAction=-1;
+  if(log.open)log.close();
+  readPets();
+  if(petId&&selected()&&selected().start<=seenDate)renderPet();
+  else home();
+  return true;
+}
+window.addEventListener('pageshow',refreshDate);
+window.addEventListener('focus',refreshDate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate();});
+setInterval(refreshDate,1000);
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY&&e.key!==null)return;
+  readPets();
+  if(petId&&selected())renderPet();
+  else if($('newPet').hidden||petId)home();
+  if(log.open)openLog(dialogMode);
+});
+// 2편과 같은 배경 멜로디
+const MEL = [523,659,784,659,880,784,659,0,698,880,784,698,659,587,523,0,
+             659,784,1046,784,880,698,587,0,784,698,659,587,523,0,523,0];
+const BASS = [131,131,196,196,175,175,131,98];
+let audio, musicOn=true, timer, step=0;
+function note(freq,duration,volume,delay=0,type='sine'){
+  if(!audio || !musicOn || !freq || document.hidden) return;
+  const osc=audio.createOscillator(), gain=audio.createGain(), start=audio.currentTime+delay;
+  osc.frequency.value=freq; osc.type=type;
+  gain.gain.setValueAtTime(volume,start);
+  gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+  osc.connect(gain); gain.connect(audio.destination); osc.start(start); osc.stop(start+duration);
+}
+function tune(notes,gap=110){notes.forEach((f,i)=>note(f,.24,.11,i*gap/1000));}
+function startAudio(){
+  if(!musicOn || document.hidden) return;
+  try{
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if(audio.state==='suspended') audio.resume();
+  }catch{ return; }
+  if(!timer) timer=setInterval(()=>{
+    note(MEL[step%MEL.length],.2,.04,0,'triangle');
+    if(step%2===0) note(BASS[(step/2)%BASS.length],.3,.07);
+    step++;
+  },190);
+}
+function stopAudio(){
+  clearInterval(timer);timer=null;
+  if(audio){audio.close();audio=null;}
+}
+$('sound').onclick=()=>{
+  musicOn=!musicOn;
+  $('sound').textContent=musicOn?'🔊':'🔇';
+  $('sound').setAttribute('aria-label',musicOn?'소리 끄기':'소리 켜기');
+  if(musicOn) startAudio(); else stopAudio();
+};
+document.addEventListener('visibilitychange',()=>{
+  if(!audio) return;
+  if(document.hidden) audio.suspend(); else audio.resume();
+});
+
+// 1편 기본맵과 같은 하늘, 구름, 언덕
+const back=$('back'), bg=back.getContext('2d'), ctx=$('art').getContext('2d');
+let W,H;
+function resize(){
+  const ratio=Math.min(2,devicePixelRatio||1);
+  W=innerWidth; H=innerHeight;
+  back.width=W*ratio;back.height=H*ratio;bg.setTransform(ratio,0,0,ratio,0,0);
+}
+window.addEventListener('resize',resize);resize();
+function oval(g,x,y,rx,ry,color){
+  g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();
+}
+function nightHills(t){
+  const s=Math.min(H/650,W/610,1.6);
+  const sky=bg.createLinearGradient(0,0,0,H*.77);
+  sky.addColorStop(0,'#190f32');sky.addColorStop(1,'#714281');
+  bg.fillStyle=sky;bg.fillRect(0,0,W,H);
+  // 초승달, 언덕, 마른 나뭇가지
+  const x=W*.135, y=H*.12;
+  bg.fillStyle='#ffdc96';bg.beginPath();bg.arc(x,y,38*s,.25,Math.PI*1.42);
+  bg.quadraticCurveTo(x-18*s,y+19*s,x+37*s,y+9*s);bg.fill();
+  bg.fillStyle='#3a2757';
+  for(let i=0;i<8;i++)oval(bg,i*W/7,H*.78,W*.21,(.12+.07*Math.cos(i*3))*H,'#3a2757');
+  bg.fillStyle='#21182f';bg.fillRect(0,H*.755,W,H*.25);
+  for(const side of [-1,1]){
+    bg.save();bg.translate(side===1?W*.92:W*.08,H*.78);bg.scale(side*s,s);
+    bg.lineCap='round';bg.lineJoin='round';bg.strokeStyle='#1b1024';
+    for(const path of [[12,0,0,-11,-78,8,-141,4,-184],[7,-5,-64,-40,-99,-40,-136],
+      [6,1,-116,34,-139,48,-183],[5,-39,-105,-62,-116],[5,5,-153,-17,-174]]){
+      bg.lineWidth=path[0];bg.beginPath();
+      for(let j=1;j<path.length;j+=2)bg.lineTo(path[j],path[j+1]);
+      bg.stroke();
+    }
+    bg.restore();
+  }
+  for(let i=0;i<7;i++){
+    const x=(i*(W+80)/7+t*25)%(W+80)-40;
+    const y=(.105+.11*(i%3))*H+9*Math.sin(t*2+i);
+    bat(bg,x,y,Math.max(.46,s*.72),t+i,'#120c20');
+  }
+}
+function bat(g,x,y,size,t,color){
+  g.save();g.translate(x,y);g.scale(size,size);
+  const flap=6*Math.sin(t*7);
+  g.fillStyle=color;
+  for(const side of [-1,1]){
+    g.beginPath();g.moveTo(0,0);
+    g.quadraticCurveTo(12*side,-11+flap,24*side,-8+flap);
+    g.lineTo(17*side,5+flap);g.quadraticCurveTo(11*side,-1,5*side,7);g.lineTo(0,3);g.fill();
+  }
+  oval(g,0,1,5,7,color);
+  for(const side of [-1,1]){
+    g.beginPath();g.moveTo(0,-3);g.lineTo(5*side,-9);g.lineTo(5*side,1);g.fill();
+  }
+  g.restore();
+}
+function background(t){
+  if(view==='end' && !isGood(state.value)){nightHills(t);return;}
+  const home=view==='care';
+  const night=home && (state.current.full||active===5);
+  const s=Math.min(H/600,W/720,1.7);
+  const ground=H*.72;
+  const sky=bg.createLinearGradient(0,0,0,ground);
+  sky.addColorStop(0,night?'#242250':'#5fb6ff');sky.addColorStop(1,night?'#7766a2':'#d6f0ff');
+  bg.fillStyle=sky;bg.fillRect(0,0,W,H);
+  oval(bg,.88*W,.16*H,38*s,38*s,night?'#fff1bd':'#ffe066');
+  for(let i=0;i<5;i++){
+    const x=(i*(W+220*s)/5+t*14*s)%(W+220*s)-110*s,y=H*(.12+.1*(i%2));
+    const cloud=night?'#706690':'#ffffff';
+    oval(bg,x,y,22*s,22*s,cloud);oval(bg,x+24*s,y-10*s,26*s,26*s,cloud);oval(bg,x+50*s,y,20*s,20*s,cloud);
+  }
+  bg.fillStyle=night?'#435478':'#8fd47c';bg.beginPath();bg.moveTo(0,ground);
+  for(let x=0;x<=W+20;x+=20) bg.lineTo(x,ground-40*s-Math.sin(x/(140*s))*26*s);
+  bg.lineTo(W,ground);bg.fill();
+  bg.fillStyle=night?'#335367':'#5cc04a';bg.fillRect(0,ground,W,H-ground);
+  bg.fillStyle=night?'#28424e':'#4aa83a';bg.fillRect(0,ground,W,8*s);
+  function tree(x,k){
+    bg.fillStyle='#9b6b3c';bg.fillRect(x-8*k,ground-68*k,16*k,74*k);
+    oval(bg,x,ground-87*k,43*k,52*k,night?'#274554':'#42a952');
+    oval(bg,x+19*k,ground-80*k,32*k,36*k,night?'#315369':'#51bb58');
+  }
+  tree(.06*W,s);tree(.195*W,.67*s);tree(.87*W,.8*s);tree(.96*W,1.26*s);
+  if(home){
+    const wood=night?'#71536f':'#bd8056';
+    bg.fillStyle=wood;
+    for(const x of [.21,.79])bg.fillRect(W*x-8*s,0,16*s,H);
+    bg.fillRect(0,.34*H,W,16*s);bg.fillRect(0,.76*H,W,H);
+    bg.fillStyle=night?'#a2798f':'#efba7b';bg.fillRect(0,.78*H,W,H);
+    bg.fillStyle=night?'#453658':'#8edac8';
+    for(const x of [0,W*.91])bg.fillRect(x,0,W*.09,H*.76);
+  }else{
+    bg.fillStyle='#9b6b3c';bg.fillRect(0,ground+(H-ground)*.55,W,H);
+    bg.fillStyle='#efc88d';bg.fillRect(0,ground+(H-ground)*.55,W,28*s);
+    for(let i=0;i<12;i++){
+      const x=(i+.5)*W/12,y=ground+(H-ground)*(.22+.11*Math.sin(i*5));
+      oval(bg,x,y,5*s,5*s,['#fffdf6','#ffcf3f','#ff88a0'][i%3]);
+    }
+  }
+  bg.fillStyle='rgba(20,40,50,.32)';bg.fillRect(0,0,W,H);
+}
+function circ(x,y,r){oval(ctx,x,y,r,r,ctx.fillStyle);}
+function ell(x,y,rx,ry){oval(ctx,x,y,rx,ry,ctx.fillStyle);}
+function rect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function stroke(x,y,a,b,color,w){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke();
+}
+// 2편의 착한 더미와 1편의 악당 더미
+function kind(t){
+  ctx.fillStyle='#ffcf3f';
+  for(const s of [-1,1]){
+    ctx.beginPath();ctx.moveTo(s*-.55,-.7);ctx.lineTo(s*-.4,-1.25);ctx.lineTo(s*-.2,-.85);ctx.fill();
+    stroke(s*.85,.05,s*1.2,-.65+.25*Math.sin(t*12),'#7c4dff',.18);
+  }
+  ctx.fillStyle='#6d3fd6';ell(-.45,.95,.28,.14);ell(.45,.95,.28,.14);
+  ctx.fillStyle='#8f5fff';ell(0,0,1,1.02);
+  ctx.fillStyle='#e4d8ff';ell(-.05,.35,.58,.52);
+  ctx.lineWidth=.07;ctx.strokeStyle='#2a1f45';
+  for(const x of [-.38,.12]){ctx.beginPath();ctx.arc(x,-.3,.14,Math.PI*1.15,Math.PI*1.85);ctx.stroke();}
+  ctx.fillStyle='rgba(255,120,160,.55)';ell(-.62,-.1,.13,.08);ell(.38,-.1,.13,.08);
+  ctx.fillStyle='#3a0d2e';ctx.beginPath();ctx.ellipse(-.13,-.06,.3,.2,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle='#ff6f91';ell(-.13,.05,.14,.06);
+}
+function polyR(r, pts){ ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * r, y * r) : ctx.moveTo(x * r, y * r)); ctx.closePath(); ctx.fill(); }
+const mirrorPts = pts => pts.map(([x, y]) => [-x, y]);
+const CLAW  = [[-0.97,-0.06],[-1.242,-0.394],[-1.182,-0.455],[-1.121,-0.364],[-1.121,-0.515],[-1.045,-0.515],[-1.03,-0.364],[-0.97,-0.455],[-0.909,-0.394],[-0.848,-0.152]];
+const BROW  = [[-0.576,-0.455],[-0.061,-0.303],[-0.121,-0.242],[-0.606,-0.379]];
+const EYE   = [[-0.515,-0.273],[-0.091,-0.212],[-0.152,-0.061],[-0.455,-0.121]];
+const TEETH = [[-0.515,0.197],[-0.424,0.333],[-0.333,0.242],[-0.242,0.379],[-0.152,0.273],[-0.061,0.409],[0,0.288],[0.061,0.409],[0.152,0.273],[0.242,0.379],[0.333,0.242],[0.424,0.333],[0.515,0.197]];
+function naughty(t){
+  ctx.fillStyle='#e6e0d0';
+  for(const s of [-1,1]){
+    ctx.beginPath();ctx.moveTo(-.515*s,-.818);
+    ctx.quadraticCurveTo(-1.242*s,-1.03,-1.152*s,-1.667);
+    ctx.quadraticCurveTo(-.879*s,-1.152,-.273*s,-1.03);ctx.fill();
+  }
+  ctx.fillStyle='#231a3d';ell(-.424,.924,.333,.136);ell(.424,.924,.333,.136);
+  ctx.fillStyle='#64429a';
+  ctx.save();ctx.translate(0,Math.sin(t*12)*.1-.1);polyR(1,CLAW);polyR(1,mirrorPts(CLAW));ctx.restore();
+  ell(0,0,1,.97);
+  ctx.fillStyle='#8159b6';ell(0,.394,.576,.455);
+  ctx.fillStyle='#0f0a1a';polyR(1,BROW);polyR(1,mirrorPts(BROW));
+  ctx.fillStyle='#e01e37';polyR(1,EYE);polyR(1,mirrorPts(EYE));
+  for(const s of [-1,1]) stroke(.303*s,-.212,.303*s,-.091,'#111',.045);
+  ctx.fillStyle='#12091f';ctx.beginPath();ctx.moveTo(-.606,.152);
+  ctx.quadraticCurveTo(0,.86,.606,.152);ctx.quadraticCurveTo(0,.394,-.606,.152);ctx.fill();
+  ctx.fillStyle='#fffbe6';ctx.beginPath();TEETH.forEach(([x,y])=>ctx.lineTo(x,y));
+  ctx.quadraticCurveTo(0,.364,-.515,.197);ctx.fill();
+}
+
+
+// 2편의 둥근 몸과 노란 뿔을 그대로 쓴 아기 더미
+function baby(t,sleeping,mood){
+  const wave=Math.sin(t*5);
+  for(const s of [-1,1]){
+    ctx.fillStyle='#ffcf3f';
+    ctx.beginPath();ctx.moveTo(s*.22,-.84);ctx.lineTo(s*.41,-1.21);ctx.lineTo(s*.56,-.69);ctx.fill();
+    ctx.fillStyle='#6d3fd6';ell(s*.46,.91,.28,.15);
+    const height=mood==='happy'?-.48+wave*.18:.22+wave*.05;
+    stroke(s*.79,.08,s*1.18,height,'#7c4dff',.19);
+    ctx.fillStyle='#7c4dff';circ(s*1.18,height,.125);
+  }
+  ctx.fillStyle='#8f5fff';ell(0,0,1,1);
+  ctx.fillStyle='#e4d8ff';ell(0,.5,.59,.43);
+  for(const s of [-1,1]){
+    const x=.36*s;
+    if(sleeping||t%4<.12)stroke(x-.12,-.16,x+.12,-.16,'#2a1f45',.065);
+    else if(mood==='happy'){
+      ctx.strokeStyle='#2a1f45';ctx.lineWidth=.065;ctx.beginPath();ctx.arc(x,-.11,.14,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+    }else{
+      ctx.fillStyle='#fff';circ(x,-.19,.195);
+      ctx.fillStyle='#2a1f45';circ(x-.015,-.165,.124);
+      ctx.fillStyle='#fff';circ(x+.026,-.21,.046);
+      if(mood==='sad')stroke(x-.1*s,-.5,x+.08*s,-.42,'#392475',.05);
+    }
+    ctx.fillStyle='#ff8fb6';ell(.59*s,.04,.127,.072);
+  }
+  if(sleeping){ctx.fillStyle='#442859';circ(0,.064,.07);}
+  else if(mood==='sad'){
+    ctx.strokeStyle='#2a1f45';ctx.lineWidth=.048;ctx.beginPath();ctx.arc(0,.18,.14,Math.PI*1.17,Math.PI*1.83);ctx.stroke();
+  }else{
+    ctx.fillStyle='#3a0d2e';ctx.beginPath();ctx.ellipse(0,.015,.223,.181,0,0,Math.PI);ctx.fill();
+    ctx.fillStyle='#ff6f91';ell(0,.138,.11,.046);
+  }
+  ctx.fillStyle='#ffcf3f';ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a=-Math.PI/2+i*Math.PI/5,r=i%2 ? .093 : .2;
+    ctx.lineTo(Math.cos(a)*r,.51+Math.sin(a)*r);
+  }
+  ctx.fill();
+}
+function paint(t){
+  background(t);
+  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,340,170);
+  const elapsed=(performance.now()-lastMove)/1000;
+  const pleased=lastAction>=0&&elapsed<1.5;
+  const asleep=view==='care'&&state.current.full&&!pleased;
+  const worried=view==='care'&&!pleased&&state.current.need===6&&state.current.count<2;
+  const r=view==='end'?(isGood(state.value)?61:52):view==='home'?55:44+state.elapsed*2.4;
+  const hop=asleep?0:Math.abs(Math.sin(t*(pleased?8:3)))*(pleased?15:6);
+  ctx.fillStyle='rgba(0,0,0,.13)';ell(170,151,r*.94,9);
+  ctx.save();ctx.translate(170,149-r-hop);ctx.scale(r,r);
+  if(view==='end'){
+    if(isGood(state.value))kind(t);else naughty(t);
+  }else baby(t,asleep,pleased?'happy':worried?'sad':'normal');
+  ctx.restore();
+  ctx.save();ctx.textAlign='center';
+  if(view==='end'&&!isGood(state.value)){
+    bat(ctx,74,61+6*Math.sin(2*t),.92,t,'#bd98ef');
+    bat(ctx,265,86+4*Math.sin(3*t),.78,t+1,'#bd98ef');
+    bat(ctx,282,45+5*Math.cos(2*t),.53,t+2,'#8761bd');
+  }else if(view==='home'||view==='end'){
+    for(const s of [-1,1]){
+      ctx.fillStyle=s===1?'#ff7597':'#ffcf3f';ctx.font='32px Jua, sans-serif';
+      ctx.fillText(s===1?'♥':'★',170+97*s,73+6*Math.sin(t*4+s));
+      ctx.font='18px Jua, sans-serif';ctx.fillText(s===1?'★':'♥',170+117*s,102+4*Math.sin(t*3));
+    }
+  }else if(asleep){
+    ctx.font='24px Jua, sans-serif';ctx.fillStyle='#8b5cf6';ctx.fillText('Z z z',257,52+4*Math.sin(3*t));
+  }else if(pleased){
+    ctx.fillStyle='#ff5a7a';ctx.font='27px Jua, sans-serif';
+    ctx.fillText('♥',86,87-30*elapsed);ctx.fillText('♥',263,76-25*elapsed);
+  }else if(active===-1&&state.current.visit){
+    const d=state.current;
+    const idx=!completed(d.visit,d.wish)?d.wish:activities.findIndex((a,i)=>!completed(d.visit,i));
+    if(idx>=0){
+      ctx.fillStyle='#fff0c6';circ(255,44,25);circ(232,63,7);
+      ctx.font='28px sans-serif';ctx.fillText(activities[idx].icon,255,54);
+    }
+  }
+  ctx.restore();
+}
+const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let lastFrame=-100;
+function loop(ms){
+  if(ms-lastFrame>=30){lastFrame=ms;paint(motion.matches?1:ms/1000);}
+  requestAnimationFrame(loop);
+}
+home();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
