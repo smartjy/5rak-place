@@ -20,8 +20,11 @@ argument-hint: "<팀 폴더 이름: wanted|doumy|bsil> <수업 날짜 YYYY-MM-DD
 
 ## 1. 준비
 
-- 원래 작업 폴더는 `main`에서 `git pull --ff-only`만 한다. 작업은 worktree(`<root>/_workspace/5rak-place/game-<팀>-<날짜>`, 브랜치 `game/<팀>-<날짜>`, `origin/main`에서)에서 한다.
-- 이미 그 브랜치가 원격에 있거나 같은 브랜치의 PR이 열려 있으면 이미 한 것이다. 한 줄로 알리고 끝낸다.
+- 원래 작업 폴더는 `main`에 두고 브랜치를 바꾸지 않는다. 작업은 worktree(`<root>/_workspace/5rak-place/game-<팀>-<날짜>`, 브랜치 `game/<팀>-<날짜>`, `origin/main`에서)에서 한다.
+  - 예약(ai-class `after-class`)에서는 원래 폴더를 fetch·pull하지 않는다. `~/.class-after/run.sh`가 공통 잠금(`~/.class-git.lock`) 안에서 `origin/main`을 받아 둔다.
+  - 손으로 부를 때만 먼저 `/usr/bin/lockf -t 120 ~/.class-git.lock git fetch origin main`.
+- 같은 브랜치의 PR이 열려 있거나 머지됐으면 이미 한 것이다. 한 줄로 알리고 끝낸다.
+- 원격에 브랜치만 있고 PR이 없으면(push 뒤 PR 열기가 실패함) 한 것이 아니다. 그 브랜치로 worktree를 만들어 남은 일을 확인하고 PR까지 연다.
 
 ## 2. 게임 받기
 
@@ -52,8 +55,10 @@ argument-hint: "<팀 폴더 이름: wanted|doumy|bsil> <수업 날짜 YYYY-MM-DD
 
 - 아이 이름이 없는지: `../future-ai-kids/.private/names.txt`(원래 작업 폴더 옆)가 있으면 그 이름들로 바뀐 파일을 검사한다. 하나라도 나오면 지우지 말고 멈춘다. 파일이 없으면 「이름 검사 못 함」을 PR에 적는다. 얼굴 사진·실명·연락처가 든 그림도 넣지 않는다.
 - 비밀값(API 키·토큰)이 없는지 본다. 있으면 멈추고 알린다.
-- 상위 폴더에서 `python3 -m http.server <빈 포트>`를 띄우고 `http://localhost:<포트>/<worktree 폴더 이름>/games/<slug>/`를 헤드리스 Chrome(`--headless=new --screenshot`)으로 열어 화면이 그려지는지, `lib/5rak.js`를 읽는지 본다. 띄운 서버는 끝나면 끈다.
-- 썸네일: 새 판의 게임 화면을 4:3으로 찍어 `thumb.jpg`를 다시 만든다(PR 미리 보기에 쓴다). 화면이 전과 같으면 그대로 둔다.
+- 화면 확인과 썸네일: 게임이 그려지는지, `lib/5rak.js`를 읽어 `FiveRak`이 생기는지 보고, 새 판 게임 화면을 4:3으로 찍어 `thumb.jpg`를 다시 만든다(PR 미리 보기에 쓴다). 화면이 전과 같으면 `thumb.jpg`는 그대로 둔다.
+  - 예약(Codex)에서는 샌드박스에서 Chrome이 켜지지 않는다. 확인 스크립트를 쓰지 않고, 부른 쪽 지시대로 「화면: <slug>」로 요청하고 멈춘다. ai-class `~/.class-after/run.sh`가 고정 도구로 그 worktree의 `games/<slug>/`와 `lib/5rak.js` 사본을 열어 확인하고, 통과하면 `thumb.jpg`를 넣은 뒤 결과와 함께 다시 부른다.
+  - 손으로 부를 때는 상위 폴더에서 `python3 -m http.server <빈 포트>`를 띄우고 `http://localhost:<포트>/<worktree 폴더 이름>/games/<slug>/`를 헤드리스 Chrome(`--headless=new --screenshot`)으로 연다. 띄운 서버는 끝나면 끈다.
+  - 화면 확인이 실패하면 커밋·PR을 하지 않고 「멈출 때」대로 멈춘다. 오락실 단계는 완료가 아니다.
 - `index.html`·`rank.html`·`assets/`·`lib/5rak.js`를 고쳤으면 `?v=날짜`를 함께 올린다(보통 고치지 않는다).
 
 ## 6. PR
