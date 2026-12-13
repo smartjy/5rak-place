@@ -14,6 +14,13 @@
       "hidden": false,
       "score": { "order": "high", "unit": "단계" },
       "thumb": "thumb.jpg",
+      "trailer": {
+        "poster": "poster.webp",
+        "video": "trailer.mp4",
+        "captions": "trailer.vtt",
+        "duration": "1:00",
+        "intro": "왕관을 쓴 더미 대마왕이 나타났어요. 무지개 빔으로 마을을 지켜 주세요!"
+      },
       "summary": "1인칭·3인칭 3D로 돌과 근접 무기, 보석 스킬을 써서 악당 더미와 거대 보스를 막아요. 깬 단계로 겨뤄요.",
       "addedAt": "2026-11-15"
     },
