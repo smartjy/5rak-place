@@ -20,7 +20,7 @@
     return null;
   }
 
-  function card(game) {
+  function card(game, special) {
     var team = teamOf(game);
     var li = h("li");
     var root = h("a", "game");
@@ -28,10 +28,14 @@
     root.href = "games/" + encodeURIComponent(game.slug) + "/";
 
     var thumb = h("div", "thumb");
-    var best = state.best[game.slug] || null;
-    var ribbon = h("span", "ribbon" + (best ? "" : " empty"));
-    ribbon.innerHTML = TROPHY;
-    ribbon.appendChild(h("span", "num", best ? "주간 1등 " + FiveRak.formatScore(best.score, game) : "첫 1등이 되어 보세요"));
+    var best = !special && state.best[game.slug];
+    var ribbon = h("span", "ribbon" + (special || best ? "" : " empty"));
+    if (special) {
+      ribbon.textContent = game.genre;
+    } else {
+      ribbon.innerHTML = TROPHY;
+      ribbon.appendChild(h("span", "num", best ? "주간 1등 " + FiveRak.formatScore(best.score, game) : "첫 1등이 되어 보세요"));
+    }
     thumb.appendChild(ribbon);
 
     // 게임 그림: 게임 폴더의 thumb 그림, 없으면 팀 색 바탕에 팀 이모지
@@ -71,6 +75,12 @@
     cab.appendChild(panel);
     root.appendChild(cab);
 
+    li.appendChild(root);
+    if (special) {
+      root.appendChild(h("span", "game-meta", game.summary));
+      return li;
+    }
+
     var meta = h("span", "game-meta");
     var dot = h("span", "team-dot");
     dot.setAttribute("aria-hidden", "true");
@@ -96,7 +106,6 @@
       root.appendChild(bestLine);
     }
 
-    li.appendChild(root);
     if (game.status === "live") li.appendChild(reviewButton(game));
     return li;
   }
@@ -268,6 +277,13 @@
   // 게임 목록(games.json)을 못 받았을 때만 오류 안내를 보여요.
   // 1등 기록을 못 읽어도 게임 카드는 그대로 보여 줘요.
   FiveRak.catalog().then(function (c) {
+    // 특별 게임은 학생 팀의 순위, 방문자 수 비교, 리뷰에 포함하지 않아요.
+    var specials = (c.specials || []).filter(function (g) { return g.status === "live" && !g.hidden; });
+    if (specials.length) {
+      var grid = document.getElementById("special-grid");
+      specials.forEach(function (g) { grid.appendChild(card(g, true)); });
+      document.getElementById("special-section").hidden = false;
+    }
     state.teams = c.teams;
     state.games = c.games;
     renderGames();

@@ -4,6 +4,19 @@
     { "id": "team2", "name": "Wanted", "emoji": "⭐", "color": "#c2410c" },
     { "id": "team3", "name": "브실", "emoji": "🎮", "color": "#0e7490" }
   ],
+  "specials": [
+    {
+      "slug": "fom",
+      "title": "안개의 대장간",
+      "type": "html",
+      "status": "live",
+      "hidden": false,
+      "thumb": "thumb.jpg",
+      "genre": "판타지 액션 RPG",
+      "summary": "영웅 네 명 중 한 명을 골라 안개숲으로 떠나요. 무기를 깨우고 보스를 물리쳐요!",
+      "addedAt": "2026-12-18"
+    }
+  ],
   "games": [
     {
       "slug": "doumy",
