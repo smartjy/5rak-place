@@ -21,28 +21,6 @@ const oasisHeroes = [
     [1079, 743, 344, 333],
   ],
 ];
-const oasisCreatures = {
-  boar: [
-    [95, 26, 242, 256],
-    [475, 23, 280, 251],
-    [857, 35, 342, 254],
-  ],
-  crow: [
-    [55, 314, 273, 284],
-    [419, 397, 423, 173],
-    [888, 386, 313, 229],
-  ],
-  jumper: [
-    [55, 635, 273, 255],
-    [433, 648, 334, 240],
-    [852, 627, 340, 228],
-  ],
-  guardian: [
-    [39, 918, 334, 309],
-    [428, 911, 348, 299],
-    [823, 918, 409, 313],
-  ],
-};
 const oasisGear = [
   [148, 59, 331, 145],
   [685, 43, 469, 169],
@@ -61,8 +39,7 @@ const oasisLedges = [
   [34, 129, 1187, 147],
   [34, 349, 1187, 156],
 ];
-const oasisCactus = [89, 842, 374, 341],
-  oasisGate = [598, 550, 587, 637];
+const oasisGate = [598, 550, 587, 637];
 
 function oasisPortrait(index) {
   const [x, y, w, h] = oasisHeroes[index][0];
@@ -142,33 +119,26 @@ function drawOasisHero(x) {
 }
 
 function drawOasisMonster(m, x, bob) {
-  const frames = oasisCreatures[m.kind];
+  const frames = desertFrames[region().sheet][m.kind];
   let frame = 0,
-    scale,
     offsetY = 0;
   switch (m.kind) {
     case 'boar':
       frame = m.charge > 0.52 ? 1 : m.charge > 0 ? 2 : 0;
-      scale = 36 / 256;
       break;
     case 'crow':
       frame = [0, 1, 2, 1][Math.floor(t * 8 + m.phase) % 4];
-      scale = 39 / 284;
-      // Pin the breast in place while the wingtips move above and below it.
-      offsetY = [3, 0, 10][frame];
       break;
     case 'jumper':
       frame = m.base - m.y > 12 ? 2 : m.base - m.y > 1 ? 1 : 0;
-      scale = 38 / 255;
       break;
     case 'guardian':
       frame = m.flash > 0 ? 2 : m.pulse < 0.8 ? 1 : 0;
-      scale = 78 / 309;
       break;
   }
   const rect = frames[frame];
-  const w = rect[2] * scale,
-    h = rect[3] * scale;
+  const { w, h } = monsterSize(m.kind, rect);
+  if (m.kind === 'crow') offsetY = (h - 36) / 2;
 
   const shadowY = m.kind === 'crow' ? m.base + 10 : m.base;
   orb(x, shadowY + 1, m.kind === 'guardian' ? 35 : 15, 3, '#52382d42');
@@ -193,4 +163,102 @@ function drawOasisPortal(x) {
     g.stroke();
   }
   g.restore();
+}
+
+// Transparent bounds of each original pose. All atlases face right.
+const desertFrames = {
+  'oasis-bestiary': {
+    boar: [
+      [5, 5, 299, 285],
+      [493, 5, 321, 283],
+      [981, 5, 376, 279],
+    ],
+    crow: [
+      [5, 359, 309, 296],
+      [493, 359, 476, 205],
+      [981, 359, 347, 255],
+    ],
+    jumper: [
+      [5, 713, 329, 276],
+      [493, 713, 383, 274],
+      [981, 713, 405, 254],
+    ],
+    guardian: [
+      [5, 1067, 376, 338],
+      [493, 1067, 391, 333],
+      [981, 1067, 445, 342],
+    ],
+  },
+  'canyon-beasts': {
+    boar: [
+      [5, 5, 340, 264],
+      [492, 5, 364, 224],
+      [979, 5, 403, 259],
+    ],
+    crow: [
+      [5, 333, 317, 261],
+      [492, 333, 475, 208],
+      [979, 333, 336, 281],
+    ],
+    jumper: [
+      [5, 661, 290, 278],
+      [492, 661, 297, 253],
+      [979, 661, 309, 272],
+    ],
+    guardian: [
+      [5, 989, 367, 315],
+      [492, 989, 362, 292],
+      [979, 989, 428, 316],
+    ],
+  },
+  'ruins-beasts': {
+    boar: [
+      [5, 5, 306, 296],
+      [477, 5, 337, 241],
+      [949, 5, 403, 251],
+    ],
+    crow: [
+      [5, 369, 312, 302],
+      [477, 369, 460, 201],
+      [949, 369, 360, 262],
+    ],
+    jumper: [
+      [5, 733, 297, 281],
+      [477, 733, 354, 253],
+      [949, 733, 386, 273],
+    ],
+    guardian: [
+      [5, 1097, 363, 352],
+      [477, 1097, 395, 315],
+      [949, 1097, 414, 352],
+    ],
+  },
+  'temple-beasts': {
+    boar: [
+      [5, 5, 280, 276],
+      [489, 5, 301, 283],
+      [973, 5, 428, 235],
+    ],
+    crow: [
+      [5, 357, 283, 294],
+      [489, 357, 455, 247],
+      [973, 357, 332, 274],
+    ],
+    jumper: [
+      [5, 709, 283, 281],
+      [489, 709, 338, 269],
+      [973, 709, 381, 273],
+    ],
+    guardian: [
+      [5, 1061, 358, 317],
+      [489, 1061, 393, 331],
+      [973, 1061, 472, 340],
+    ],
+  },
+};
+const poseSizes = { boar: [55, 39], crow: [61, 41], jumper: [48, 39], guardian: [120, 88] };
+function monsterSize(kind, box) {
+  const [width, height] = kind === 'guardian' && profile.stage === 1 ? [106, 78] : poseSizes[kind];
+  const ratio = Math.min(width / box[2], height / box[3]);
+  return { w: box[2] * ratio, h: box[3] * ratio };
 }

@@ -1,10 +1,17 @@
 'use strict';
 
-// Decode each oasis sheet once, then reuse the individual animation frames.
+// Each scene decodes its own sheets. Keep the shared oasis set and at most
+// one later illustrated area. The offline build supplies the same asset keys.
 const bg = Object.create(null);
 const images = new Map();
 const cutouts = new WeakMap();
-const fieldAssets = () => [region().image, region().sheet, 'oasis-relics'];
+const fieldAssets = () => [
+  region().image,
+  region().sheet,
+  'rewards',
+  'oasis-relics',
+  'quicksand',
+];
 const sharedAssets = ['oasis-party', 'oasis-equipment'];
 
 function prepareFrame(image, box, width, height) {
@@ -19,15 +26,26 @@ function prepareFrame(image, box, width, height) {
 
 function prepareSheet(name, image) {
   switch (name) {
+    case 'rewards':
+      for (const [box, width, height] of rewardFrames) prepareFrame(image, box, width, height);
+      break;
+    case 'quicksand':
+      for (const box of pitFrames) prepareFrame(image, box, PIT_WIDTH, PIT_HEIGHT);
+      break;
+    case 'oasis-bestiary':
+    case 'canyon-beasts':
+    case 'ruins-beasts':
+    case 'temple-beasts':
+      for (const [kind, frames] of Object.entries(desertFrames[name])) {
+        for (const frame of frames) {
+          const { w, h } = monsterSize(kind, frame);
+          prepareFrame(image, frame, w, h);
+        }
+      }
+      break;
     case 'oasis-party':
       for (const poses of oasisHeroes)
         for (const box of poses) prepareFrame(image, box, (55 * box[2]) / box[3], 55);
-      break;
-    case 'oasis-bestiary':
-      for (const [kind, poses] of Object.entries(oasisCreatures)) {
-        const ratio = { boar: 36 / 256, crow: 39 / 284, jumper: 38 / 255, guardian: 78 / 309 }[kind];
-        for (const box of poses) prepareFrame(image, box, ratio * box[2], ratio * box[3]);
-      }
       break;
     case 'oasis-equipment':
       oasisGear.forEach((box, i) =>
@@ -36,7 +54,6 @@ function prepareSheet(name, image) {
       break;
     case 'oasis-relics':
       for (const box of oasisLedges) prepareFrame(image, box, 149, 23);
-      prepareFrame(image, oasisCactus, 32, 29);
       prepareFrame(image, oasisGate, 80, 87);
       break;
   }
@@ -52,13 +69,14 @@ function loadImage(name) {
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
-  img.src = 'art/' + name + '.webp';
+  img.src = window.WAN_ART?.[name] || 'art/' + name + '.webp?v=20261219';
   const ready = img
     .decode()
     .then(() => {
       if (images.get(name) !== ready) return;
       prepareSheet(name, img);
       bg[name] = img;
+      if (name === 'oasis-panorama') bg.desert = img;
     })
     .catch((error) => {
       if (images.get(name) === ready) images.delete(name);
@@ -95,7 +113,7 @@ function positionPanorama() {
 }
 
 function syncScene() {
-  const key = scene;
+  const key = scene + '-' + profile.stage;
   if (key === activeKey) return;
   activeKey = key;
   readyToPlay = false;
@@ -107,6 +125,13 @@ function syncScene() {
     ...sharedAssets,
     ...(scene === 'lobby' ? [theme] : scene === 'gate' ? [theme, area.sheet] : fieldAssets()),
   ];
+  for (const other of desertStages) {
+    if (other === area) continue;
+    for (const old of [other.image, other.sheet]) {
+      images.delete(old);
+      delete bg[old];
+    }
+  }
   const finish = () => {
     if (key !== activeKey) return;
     clearTimeout(loadingTimer);
