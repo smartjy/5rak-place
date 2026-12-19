@@ -1,17 +1,22 @@
 'use strict';
 
 const rankLink = '<a class="rank-link" href="../../rank.html?game=wanverse">오락실 랭킹 보기</a>';
+
 const previousStatus = {};
 function paintStatus() {
   const state = {
     scene,
     hero: profile.hero,
+    stage: profile.stage,
     cleared: profile.cleared,
     level: profile.level,
     coins: profile.coins,
     hp: player.hp,
     defeated: profile.defeated.length,
     open: portalOpen(),
+    treasure: profile.treasure,
+    chest: profile.chests[profile.stage],
+    sinking: !!player.sinking,
     count: monsters.length,
     invited,
     wave,
@@ -20,7 +25,10 @@ function paintStatus() {
   if (Object.keys(state).every((key) => previousStatus[key] === state[key])) return;
   const prev = previousStatus;
   const changed =
-    prev.scene !== scene || prev.hero !== profile.hero || prev.cleared !== profile.cleared;
+    prev.scene !== scene ||
+    prev.stage !== profile.stage ||
+    prev.hero !== profile.hero ||
+    prev.cleared !== profile.cleared;
   const text = (id, value) => {
     const node = $(id);
     if (node.textContent !== String(value)) node.textContent = value;
@@ -32,6 +40,15 @@ function paintStatus() {
       $('face').innerHTML = oasisPortrait(profile.hero);
   }
   if (prev.coins !== profile.coins) text('money', profile.coins);
+  if (prev.treasure !== state.treasure) {
+    const item = treasures.find(item => item.key === state.treasure);
+    $('bonus').hidden = !item;
+    text('bonus', item ? item.label : '');
+    $('bonus').title = item?.name || '';
+  }
+  if (prev.sinking !== state.sinking) {
+    $('toLobby').disabled = $('join').disabled = state.sinking;
+  }
   if (prev.hp !== player.hp || prev.level !== profile.level) {
     $('hp').value = player.hp;
     text('hpValue', player.hp + ' / ' + maxHP());
@@ -40,10 +57,15 @@ function paintStatus() {
     $('stage').className = 'oasis';
     $('toLobby').hidden = scene === 'lobby';
     $('toField').hidden = scene !== 'lobby';
-    text('fieldLabel', profile.cleared ? '1-1 재도전' : '1-1 전장으로');
+    $('map').hidden = scene !== 'lobby' || profile.hero < 0;
+    text(
+      'fieldLabel',
+      '1-' + profile.stage + (profile.cleared === lastStage ? ' 재도전' : ' 전장으로'),
+    );
     $('leave').hidden = scene !== 'gate';
-    $('entrance').hidden = scene !== 'lobby';
-    $('shop').disabled = scene === 'gate' || profile.hero < 0;
+    const showShop = scene === 'lobby' && profile.hero >= 0;
+    $('entrance').hidden = !showShop;
+    $('shopHint').hidden = !showShop;
     $('pause').disabled = profile.hero < 0;
   }
   if (changed || prev.invited !== invited) $('join').hidden = scene !== 'hill' || !invited;
@@ -53,13 +75,19 @@ function paintStatus() {
     '/' +
     stageEnemyCount +
     ' 처치' +
-    (portalOpen() ? ' · 오른쪽 끝 포탈' : monsters[0]?.kind === 'guardian' ? ' · 보스' : '');
+    (portalOpen()
+      ? state.chest != null ? ' · 상자 베기' : ' · 오른쪽 끝 포탈'
+      : monsters[0]?.kind === 'guardian'
+        ? profile.stage === lastStage
+          ? ' · 월드 보스'
+          : ' · 중간보스'
+        : '');
   text(
     'location',
     scene === 'lobby'
       ? '1월드 · 사막  /  종탑 광장'
       : scene === 'hill'
-        ? stageName() + '  ·  ' + progress
+        ? (desertPreview ? '체험 · ' : '') + stageName() + '  ·  ' + progress
         : '성문 전투 · ' + wave + ' / 3',
   );
   text(
@@ -68,6 +96,8 @@ function paintStatus() {
       ? '왼쪽 간판 아래로 걸어가면 무기점이 열려요.'
       : scene === 'gate'
         ? '남은 몬스터 ' + monsters.length + '마리'
+        : state.open
+          ? state.chest != null ? '상자를 베면 무작위 아이템을 얻어요.' : '오른쪽 포탈로 들어가세요.'
         : invited
           ? '종이 울렸어요! 성문이 열렸습니다.'
           : '다음 종소리까지 ' + Math.ceil(bell) + '초',
@@ -94,9 +124,7 @@ function choose() {
     $('title').innerHTML +
       '<div class="roster"><h2>함께 떠날 모험가를 선택하세요</h2><div class="choices">' +
       choices.join('') +
-      '</div>' +
-      rankLink +
-      '</div>',
+      '</div>' + rankLink + '</div>',
   );
   for (const button of document.querySelectorAll('.choice')) {
     button.onpointerenter = (event) => {
@@ -124,13 +152,12 @@ function pause() {
     'pause',
     '<div class="pause-body"><img alt="" src="art/crest.png"><h2>잠시 쉬어 가요</h2>' +
       '<p>좌우로 이동하며 발판 위로 점프하세요. 공격을 길게 누르면 연속으로 공격합니다.</p>' +
-      '<p>청금석 오아시스의 몬스터 24마리와 황제전갈을 물리치고 오른쪽 끝 포탈로 들어가세요. 종이 울리면 성문 전투에도 참가할 수 있어요.</p>' +
-      (window.FiveRak
+      '<p>몬스터 24마리와 보스를 처치하고 보물상자를 베세요. 이동 속도 +25%, 점프력 +20%, 공격력 1.5배 중 하나를 얻어요. 새 효과가 이전 효과를 대신해요.</p>' +
+      '<p>모든 전장에 모래늪이 있어요. 빠지면 즉사하니 점프로 건너세요. 보스를 처치하면 오른쪽 끝에 포탈이 열려요.</p>' +
+      (window.FiveRak && !desertPreview
         ? '<button data-record>' + profile.cleared + ' 스테이지 기록 남기기</button>'
         : '') +
-      '<button class="gold" data-close>모험 계속하기</button>' +
-      rankLink +
-      '</div>',
+      '<button class="gold" data-close>모험 계속하기</button>' + rankLink + '</div>',
   );
 }
 
@@ -155,11 +182,66 @@ document.addEventListener('fullscreenchange', () => {
     : '전체 화면';
 });
 
+function openMap() {
+  if (modal || scene !== 'lobby' || profile.hero < 0) return;
+  const routes = desertStages.map((area, index) => {
+    const n = index + 1;
+    const locked = n > profile.stage;
+    const done = n <= profile.cleared;
+    const progress = n === profile.stage ? profile.defeated : profile.replays[n];
+    const status = locked
+      ? '1-' + (n - 1) + ' 완료 시 개방'
+      : progress?.length
+        ? progress.length + '/25 처치 · 이어하기'
+        : done
+          ? '완료 · 재도전'
+          : '전장으로';
+    return (
+      '<button class="route ' +
+      (done ? 'done' : locked ? 'locked' : 'current') +
+      '" data-stage="' +
+      n +
+      '" ' +
+      (locked ? 'disabled' : '') +
+      '>' +
+      '<span class="route-art" data-pano="' +
+      area.image +
+      '"><strong>1-' +
+      n +
+      '</strong></span>' +
+      '<b>' +
+      area.name +
+      '</b><small>' +
+      area.boss +
+      '</small><span class="route-status">' +
+      status +
+      '</span></button>'
+    );
+  });
+  openPanel(
+    'map',
+    '<section class="desert-map"><div class="map-heading"><div class="dune-icon"></div><div><h2>1월드 · 사막</h2><p>스테이지 ' +
+      profile.cleared +
+      ' / ' +
+      lastStage +
+      ' 완료</p></div><button data-close>돌아가기</button></div>' +
+      '<div class="route-list">' +
+      routes.join('') +
+      '</div></section>',
+  );
+  for (const el of document.querySelectorAll('[data-pano]')) {
+    const key = el.dataset.pano;
+    el.style.backgroundImage = 'url("' + (window.WAN_ART?.[key] || 'art/' + key + '.webp') + '")';
+  }
+  $('panel')
+    .querySelector('[data-stage="' + profile.stage + '"]')
+    .focus({ preventScroll: true });
+}
 function showVictory() {
   openPanel(
     'victory',
-    '<div class="pause-body victory"><img src="art/crest.png" alt=""><h2>청금석 오아시스 완료!</h2>' +
-      '<p>황제전갈을 물리치고 첫 스테이지를 통과했어요.</p>' +
+    '<div class="pause-body victory"><div class="dune-icon"></div><h2>1월드 사막 정복!</h2>' +
+      '<p>초승달 신전의 수호룡을 물리치고 사막의 네 스테이지를 모두 완료했어요.</p>' +
       '<p>' +
       hero().name +
       ' · Lv.' +
@@ -167,16 +249,21 @@ function showVictory() {
       ' · 은화 ' +
       profile.coins +
       '닢</p>' +
-      '<div class="row"><button data-replay>다시 도전</button><button class="gold" data-close>광장으로</button></div>' +
-      rankLink +
-      '</div>',
+      '<div class="row"><button data-map>사막 지도</button><button class="gold" data-close>광장으로</button></div>' + rankLink + '</div>',
   );
 }
 
-// Let the arcade manage nicknames. Pause combat until the dialog closes.
+// The portable build has no arcade dependency. On 5rak the shared library
+// owns the nickname dialog. Pause world time and ignore game shortcuts there.
 let lastOffered = -1;
 async function offerRecord(manual = false) {
-  if (!window.FiveRak || modal === 'record' || (!manual && lastOffered === profile.cleared)) return;
+  if (
+    !window.FiveRak ||
+    desertPreview ||
+    modal === 'record' ||
+    (!manual && lastOffered === profile.cleared)
+  )
+    return;
   const previous = modal;
   modal = 'record';
   clearInput();

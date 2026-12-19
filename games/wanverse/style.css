@@ -124,7 +124,7 @@ h1 img {
   width: 98px;
   margin: 0 -3px 0 -8px;
 }
-.tools button:not(#shop) {
+.tools button {
   width: 41px;
   padding: 0;
 }
@@ -205,6 +205,18 @@ h1 img {
   padding: 0.4em 1em 0.4em 0.5em;
   border-radius: 2.3em 0.7em 0.7em 2.3em;
   gap: 0.6em;
+}
+#bonus {
+  position: absolute;
+  top: calc(100% + 0.4em);
+  left: 0;
+  background: #162c32ed;
+  color: #ffe39a;
+  border: 1px solid #f1ca7b;
+  font-size: 0.94em;
+  padding: 0.32em 0.7em;
+  border-radius: 0.65em;
+  white-space: nowrap;
 }
 #face {
   background: radial-gradient(#fff2ca, #e3ac6a);
@@ -414,7 +426,6 @@ body.choosing {
   border-color: #ffe5a2;
   border-radius: 50%;
 }
-.choosing #shop,
 .choosing #pause {
   display: none;
 }
@@ -846,10 +857,7 @@ body.choosing {
   }
   .tools button {
     min-height: 35px;
-    padding: 0 10px;
     font-size: 14px;
-  }
-  .tools button:not(#shop) {
     width: 36px;
   }
   h1 {
@@ -894,9 +902,6 @@ body.choosing {
   h1 img {
     width: 54px;
     margin: 0 -1px 0 -5px;
-  }
-  #shop svg {
-    display: none;
   }
   #stage {
     border-radius: 9px;
@@ -1025,8 +1030,7 @@ body.choosing {
   h1 img {
     width: 70px;
   }
-  .tools button,
-  .tools button:not(#shop) {
+  .tools button {
     min-height: 30px;
     font-size: 12px;
   }
@@ -1162,10 +1166,6 @@ body.choosing {
   h1 img {
     display: none;
   }
-  #shop {
-    font-size: 12px;
-    padding: 0 6px;
-  }
   .touch button {
     padding: 0 9px;
     font-size: 16px;
@@ -1175,6 +1175,200 @@ body.choosing {
     word-break: keep-all;
   }
 }
+.panel:has(.desert-map) {
+  width: min(900px, 100%);
+  margin: auto;
+}
+.desert-map {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff0ce;
+  color: #153e3d;
+  border: 2px solid #ffe8ac;
+  box-shadow:
+    0 0 0 3px #8f683f,
+    0 17px 42px #0a1b21a8;
+}
+.map-heading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #174446;
+  color: #ffe1a6;
+  padding: 16px 22px;
+  border-bottom: 3px solid #deb373;
+}
+.map-heading h2 {
+  margin: 0;
+  font-size: 23px;
+}
+.map-heading p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #f9eaca;
+}
+.map-heading button {
+  margin-left: auto;
+  font-size: 14px;
+}
+.dune-icon {
+  width: 60px;
+  height: 60px;
+  background: url('art/desert-mark.webp') center/contain no-repeat;
+}
+.route-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 20px;
+}
+.route {
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+  border: 1px solid #c7a368;
+  background: #fff9e9;
+  color: #183f40;
+  box-shadow: 0 3px 0 #c39857;
+  border-radius: 12px;
+}
+.route:disabled {
+  opacity: 1;
+  color: #796b59;
+  box-shadow: none;
+  background: #ebdfc8;
+}
+.route:focus-visible {
+  outline: 3px solid #1f716b;
+}
+.route-art {
+  width: 100%;
+  height: clamp(100px, 20vh, 178px);
+  background-position: 60% center;
+  background-size: cover;
+  text-align: left;
+}
+.route-art strong {
+  display: inline-block;
+  margin: 10px 0 0 10px;
+  padding: 3px 11px;
+  border-radius: 5px;
+  color: #fff1cb;
+  background: #143d3ef2;
+  font-size: 16px;
+  border: 1px solid #ffda91;
+}
+.route.locked .route-art {
+  filter: saturate(0.7);
+}
+.route b {
+  margin: 14px 0 3px;
+  font-size: 17px;
+}
+.route small {
+  font-weight: 550;
+  font-size: 13px;
+}
+.route-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  margin: 14px 0 12px;
+  font-size: 13px;
+  color: #714519;
+}
+.route:enabled .route-status {
+  background: #1b554c;
+  color: #fff4d3;
+  border-radius: 6px;
+  padding: 7px 12px;
+}
+.route.current .route-status {
+  color: #402d1b;
+  background: #ffd184;
+}
+.victory .dune-icon {
+  width: 88px;
+  height: 88px;
+}
+@media (max-width: 740px) {
+  .route-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+  .route-art {
+    height: min(17vh, 115px);
+  }
+  .route b {
+    font-size: 15px;
+    margin-top: 9px;
+  }
+  .route small,
+  .route-status {
+    font-size: 12px;
+  }
+  .map-heading {
+    padding: 12px;
+    gap: 8px;
+  }
+  .map-heading h2 {
+    font-size: 18px;
+  }
+  .map-heading button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .dune-icon {
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .route-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 10px;
+    gap: 6px;
+  }
+  .map-heading {
+    padding: 6px 14px;
+  }
+  .map-heading h2 {
+    font-size: 17px;
+  }
+  .route-art {
+    height: 24dvh;
+  }
+  .route b {
+    margin-top: 7px;
+    font-size: 14px;
+  }
+  .route small,
+  .route-status {
+    font-size: 11px;
+  }
+  .route-status {
+    min-height: 24px;
+    margin: 8px 0;
+  }
+  .route:enabled .route-status {
+    padding: 5px;
+  }
+  .dune-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 370px) {
+  .route:enabled .route-status {
+    padding: 5px;
+    font-size: 11px;
+  }
+}
+
 .rank-link {
   display: inline-block;
   margin-top: 12px;

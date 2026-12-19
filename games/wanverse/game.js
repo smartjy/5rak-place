@@ -133,7 +133,16 @@ const weapons = [
     desc: '넓고 강한 별빛 참격',
   },
 ];
-const profileKey = 'wanverse-5rak-oasis-v1';
+const profileKey = 'wanverse-5rak-desert-v1';
+const legacyKey = 'wanverse-5rak-oasis-v1';
+const launch = new URLSearchParams(location.search);
+const desertPreview = launch.get('preview') === 'desert';
+const startOasis = !desertPreview && launch.get('stage') === '1';
+const treasures = [
+  { key: 'speed', name: '바람 장화', label: '이동 속도 +25%' },
+  { key: 'jump', name: '날개 용수철', label: '점프력 +20%' },
+  { key: 'attack', name: '불꽃 검', label: '공격력 ×1.5' },
+];
 let profile = {
   hero: -1,
   coins: 0,
@@ -141,11 +150,18 @@ let profile = {
   owned: [0],
   weapon: 0,
   wins: 0,
+  stage: 1,
   cleared: 0,
   defeated: [],
+  replays: {},
+  chests: {},
+  treasure: '',
 };
 try {
-  const s = JSON.parse(localStorage.getItem(profileKey));
+  const current = localStorage.getItem(profileKey);
+  const s = JSON.parse(
+    current ?? localStorage.getItem(legacyKey),
+  );
   if (
     s &&
     Number.isInteger(s.hero) &&
@@ -161,13 +177,45 @@ try {
   ) {
     for (const key of ['hero', 'coins', 'level', 'owned', 'weapon', 'wins'])
       if (s[key] != null) profile[key] = s[key];
-    profile.cleared = s.cleared === 1 ? 1 : 0;
-    if (Array.isArray(s.defeated)) profile.defeated = s.defeated;
+    if (current) {
+      profile.cleared = Number.isInteger(s.cleared) ? Math.min(lastStage, Math.max(0, s.cleared)) : 0;
+      profile.stage = Math.min(lastStage, profile.cleared + 1);
+      if (s.replays && typeof s.replays === 'object') profile.replays = s.replays;
+      if (treasures.some(item => item.key === s.treasure)) profile.treasure = s.treasure;
+      for (let n = 1; n <= lastStage; n++) {
+        const x = s.chests?.[n];
+        if (Number.isFinite(x) && x >= 0 && x <= FIELD) profile.chests[n] = x;
+      }
+    } else if (s.cleared === 1) {
+      // The old desert ended at the first portal. Later biomes were unrelated.
+      profile.cleared = 1;
+      profile.stage = 2;
+      if (Array.isArray(s.defeated)) profile.replays[1] = s.defeated;
+    }
+    if ((current || s.cleared !== 1) && Array.isArray(s.defeated)) profile.defeated = s.defeated;
   }
 } catch {}
+if (desertPreview) {
+  const stage = Number(launch.get('stage'));
+  profile.stage = Number.isInteger(stage) && stage >= 1 && stage <= lastStage ? stage : 1;
+  profile.cleared = profile.stage - 1;
+  profile.defeated = [];
+  profile.chests = {};
+  if (profile.hero < 0) profile.hero = 0;
+}
+let returnField = null;
 function save() {
+  if (desertPreview) return;
+  const data = returnField
+    ? {
+        ...profile,
+        stage: returnField.stage,
+        defeated: returnField.defeated,
+        replays: { ...profile.replays, [profile.stage]: profile.defeated },
+      }
+    : profile;
   try {
-    localStorage.setItem(profileKey, JSON.stringify(profile));
+    localStorage.setItem(profileKey, JSON.stringify(data));
   } catch {}
 }
 const hero = () => heroes[profile.hero] || heroes[0],
@@ -184,6 +232,7 @@ const player = {
   cool: 0,
   swing: 0,
   moving: false,
+  sinking: null,
 };
 const keys = new Set();
 let scene = 'lobby',
@@ -210,7 +259,8 @@ const hillSpawns = {
   boar: [340, 555, 820, 1070, 1240, 1530, 1830, 2100, 445, 930, 1390, 1700],
   jumper: [690, 1450, 1960, 765, 1280, 2030],
 };
-const stageEnemyCount = hillSpawns.boar.length + oasis.birds.length + hillSpawns.jumper.length + 1;
+const stageEnemyCount =
+  hillSpawns.boar.length + desertStages[0].birds.length + hillSpawns.jumper.length + 1;
 let insideDoor = false;
 function visitDoor() {
   const inside = Math.abs(player.x - DOOR_X) <= DOOR_HALF && player.y >= GROUND - 12;
@@ -222,9 +272,15 @@ function visitDoor() {
   insideDoor = inside;
 }
 function goLobby() {
-  if (modal || scene === 'lobby' || profile.hero < 0) return;
-  if (scene === 'hill') {
-    savedX = player.x;
+  if (modal || player.sinking || scene === 'lobby' || profile.hero < 0) return;
+  if (returnField) {
+    profile.replays[profile.stage] = profile.defeated;
+    profile.stage = returnField.stage;
+    profile.defeated = returnField.defeated;
+    ({ hillMonsters, savedX, bell, invited } = returnField);
+    returnField = null;
+  } else if (scene === 'hill') {
+    savedX = safeGround(player.x);
     hillMonsters = monsters;
   } else if (scene === 'gate') {
     bell = BELL_INTERVAL;
@@ -249,9 +305,38 @@ function goField() {
   hillMonsters = [];
   resetPlayer(savedX);
   cam = Math.max(0, Math.min(FIELD - W, player.x - W * 0.46));
-  notify(stageName());
+  notifyStage();
   updateHUD();
 }
+function enterStage(number) {
+  if (
+    modal ||
+    scene !== 'lobby' ||
+    profile.hero < 0 ||
+    !Number.isInteger(number) ||
+    number < 1 ||
+    number > profile.stage
+  )
+    return;
+  if (number === profile.stage) return goField();
+  returnField = {
+    stage: profile.stage,
+    defeated: profile.defeated,
+    hillMonsters,
+    savedX,
+    bell,
+    invited,
+  };
+  profile.stage = number;
+  profile.defeated = Array.isArray(profile.replays[number]) ? profile.replays[number] : [];
+  savedX = 180;
+  bell = BELL_INTERVAL;
+  invited = false;
+  populateHill();
+  hillMonsters = monsters;
+  goField();
+}
+$('map').onclick = openMap;
 $('toLobby').onclick = goLobby;
 $('toField').onclick = goField;
 function tone(f, d = 0.12, type = 'sine', delay = 0) {
@@ -335,6 +420,9 @@ function creature(kind, x, y, patrol) {
 function populateHill() {
   // An already defeated guardian marks a completed stage, including older saves.
   if (profile.defeated.includes(GUARDIAN_ID)) {
+    // Older saves can have an unopened chest where a new pit now lies.
+    const x = profile.chests[profile.stage];
+    if (x != null) profile.chests[profile.stage] = safeGround(x, 22);
     monsters = [];
     return;
   }
@@ -357,6 +445,9 @@ function summonGuardian() {
   boss.flash = 0;
   monsters.push(boss);
 }
+function notifyStage() {
+  notify(stageName() + ' · 모래늪에 빠지면 즉사해요! 점프로 건너세요.', 3.6);
+}
 function portalOpen() {
   return scene === 'hill' && !monsters.length && profile.defeated.includes(GUARDIAN_ID);
 }
@@ -365,19 +456,40 @@ function insidePortal(x, y) {
 }
 function enterPortal() {
   if (modal || !portalOpen() || !insidePortal(player.x, player.y) || profile.hero < 0) return;
+  const cleared = profile.stage;
+  delete profile.chests[cleared];
+  openedChest = null;
   tone(620, 0.16);
   tone(930, 0.24, 'sine', 0.1);
-  profile.cleared = 1;
+  if (returnField) {
+    goLobby();
+    delete profile.replays[cleared];
+    save();
+    notify('1-' + cleared + ' 재도전 성공! ' + stageName() + '에서 이어갈 수 있어요.', 4);
+    return;
+  }
+  profile.cleared = cleared;
   profile.defeated = [];
   bell = BELL_INTERVAL;
   invited = false;
-  savedX = 180;
-  resetPlayer(savedX);
-  populateHill();
-  goLobby();
+  if (cleared === lastStage) {
+    // Keep the final stage replayable. Never increment past world 1.
+    savedX = 180;
+    resetPlayer(savedX);
+    populateHill();
+    goLobby();
+    save();
+    showVictory();
+    offerRecord(true);
+    return;
+  }
+  profile.stage++;
   save();
-  showVictory();
-  offerRecord(true);
+  resetPlayer(180);
+  cam = 0;
+  populateHill();
+  notifyStage();
+  updateHUD();
 }
 function addWave() {
   wave++;
@@ -388,8 +500,8 @@ function addWave() {
   notify('성문 전투 · ' + wave + '번째 무리');
 }
 function enterGate() {
-  if (modal || !invited || scene !== 'hill') return;
-  savedX = player.x;
+  if (modal || player.sinking || !invited || scene !== 'hill') return;
+  savedX = safeGround(player.x);
   hillMonsters = monsters;
   scene = 'gate';
   wave = 0;
@@ -409,6 +521,7 @@ function resetPlayer(x) {
     inv: 1.3,
     cool: 0,
     swing: 0,
+    sinking: null,
   });
   clearInput();
   effects = [];
@@ -434,7 +547,7 @@ function rewardWin() {
   tone(880, 0.5, 'sine', 0.19);
 }
 function shop() {
-  if (scene === 'gate' || profile.hero < 0 || modal) return;
+  if (scene !== 'lobby' || profile.hero < 0 || modal) return;
   const rows = weapons
     .map(
       (weapon, i) =>
@@ -472,7 +585,7 @@ function updateShop() {
       equipped = profile.weapon === i,
       button = $('weaponBuy' + i);
     button.className = equipped ? 'equipped' : '';
-    $('weaponInfo' + i).textContent = weapon.desc + ' · 공격 ' + (weapon.damage + profile.level - 1);
+    $('weaponInfo' + i).textContent = weapon.desc + ' · 공격 ' + attackPower(weapon);
     button.textContent = equipped ? '장착 중' : owned ? '장착' : weapon.cost + '닢';
     button.disabled = equipped || (!owned && profile.coins < weapon.cost);
   });
@@ -485,9 +598,14 @@ $('panel').onclick = (e) => {
   if (!b || b.disabled) return;
   if (b.hasAttribute('data-record')) return offerRecord(true);
   if (b.hasAttribute('data-close')) return closePanel();
-  if (b.hasAttribute('data-replay')) {
+  if (b.dataset.stage) {
     closePanel();
-    goField();
+    enterStage(Number(b.dataset.stage));
+    return;
+  }
+  if (b.hasAttribute('data-map')) {
+    closePanel();
+    openMap();
     return;
   }
   if (b.dataset.hero !== undefined) {
@@ -496,7 +614,8 @@ $('panel').onclick = (e) => {
     closePanel();
     notify(hero().line);
     tone(600);
-    warm(fieldAssets());
+    if (startOasis) enterStage(1);
+    else warm(fieldAssets());
   }
   if (b.dataset.buy !== undefined) {
     const i = +b.dataset.buy,
@@ -522,7 +641,6 @@ $('panel').onclick = (e) => {
   }
   updateHUD();
 };
-$('shop').onclick = () => (modal === 'shop' ? closePanel() : shop());
 $('pause').onclick = pause;
 $('join').onclick = enterGate;
 $('leave').onclick = () => {
@@ -537,7 +655,7 @@ cv.onpointerdown = (e) => {
 cv.onlostpointercapture = () => keys.delete('Attack');
 cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture;
 function press(code) {
-  if (modal || !readyToPlay) return;
+  if (modal || player.sinking || !readyToPlay) return;
   wake();
   if (code === 'Attack' && player.cool <= 0) attack();
   if (code === 'Space' && !keys.has(code)) jump = true;
@@ -583,11 +701,30 @@ document.querySelectorAll('[data-key]').forEach((b) => {
 function effect(x, y, text, color) {
   effects.push({ x, y, text, color, life: 0.85 });
 }
+const attackPower = w => (w.damage + profile.level - 1) * (profile.treasure === 'attack' ? 1.5 : 1);
+let openedChest = null;
+function strikeChest(w) {
+  const x = profile.chests[profile.stage];
+  if (!portalOpen() || x == null || player.y < GROUND - 34) return;
+  const dx = (x - player.x) * player.face;
+  if (dx < (profile.weapon === 3 || w.style === 'axe' ? -w.reach : -19) || dx > w.reach + 15) return;
+  const item = treasures[Math.floor(Math.random() * treasures.length)];
+  delete profile.chests[profile.stage];
+  profile.treasure = item.key;
+  openedChest = { x, time: t, stage: profile.stage };
+  save();
+  notify(item.name + ' 획득! ' + item.label + ' · 오른쪽 포탈로 이동하세요.', 4);
+  tone(660, 0.16);
+  tone(880, 0.18, 'sine', 0.1);
+  tone(1320, 0.28, 'sine', 0.22);
+}
 function attack() {
+  if (player.sinking) return;
   const w = weapons[profile.weapon];
   player.cool = w.delay;
   player.swing = 0.2;
   tone(210, 0.06, 'triangle');
+  strikeChest(w);
   for (const m of [...monsters]) {
     const dx = (m.x - player.x) * player.face,
       dy = m.y - player.y;
@@ -598,7 +735,7 @@ function attack() {
       dy > 23
     )
       continue;
-    const damage = Math.max(1, w.damage + profile.level - 1 - m.armor);
+    const damage = Math.max(1, attackPower(w) - m.armor);
     m.hp -= damage;
     m.hit = 0.16;
     m.x = Math.max(20, Math.min((scene === 'hill' ? FIELD : W) - 20, m.x + player.face * 12));
@@ -606,6 +743,10 @@ function attack() {
     if (m.hp <= 0) {
       monsters.splice(monsters.indexOf(m), 1);
       if (scene === 'hill') profile.defeated.push(m.home);
+      if (scene === 'hill' && m.kind === 'guardian') {
+        profile.chests[profile.stage] = safeGround(Math.max(36, Math.min(PORTAL_X - 82, m.x)), 22);
+        openedChest = null;
+      }
       const n = m.silver;
       profile.coins += n;
       effect(m.x, m.y - 52, '+' + n + '닢', '#ffe176');
@@ -616,7 +757,7 @@ function attack() {
         notify(
           monsters.length
             ? '오른쪽 끝에 ' + region().boss + ' 등장!'
-            : '포탈이 열렸어요! 오른쪽 끝의 빛나는 고리로 들어가세요.',
+            : '보물상자 등장! 상자를 향해 한 번 더 공격하세요.',
           5,
         );
       }
@@ -647,6 +788,10 @@ function step(dt) {
   if (modal) return;
   t += dt;
   if (toastTime > 0 && (toastTime -= dt) <= 0) $('notice').textContent = '';
+  if (player.sinking) {
+    advanceQuicksand(dt);
+    return;
+  }
   const p = player,
     left = keys.has('ArrowLeft') || keys.has('KeyA'),
     right = keys.has('ArrowRight') || keys.has('KeyD'),
@@ -654,9 +799,10 @@ function step(dt) {
   const approachingPortal = portalOpen() && !insidePortal(p.x, p.y);
   p.moving = dx !== 0;
   if (dx) p.face = dx;
-  p.x = Math.max(15, Math.min((scene === 'hill' ? FIELD : W) - 15, p.x + dx * 208 * dt));
+  const speed = profile.treasure === 'speed' ? 260 : 208;
+  p.x = Math.max(15, Math.min((scene === 'hill' ? FIELD : W) - 15, p.x + dx * speed * dt));
   if (jump && p.ground) {
-    p.vy = -405;
+    p.vy = profile.treasure === 'jump' ? -486 : -405;
     p.ground = false;
     tone(410, 0.09, 'triangle');
   }
@@ -687,6 +833,7 @@ function step(dt) {
     return;
   }
   if (scene === 'hill') checkHazard();
+  if (p.sinking) return;
   if (keys.has('Attack') && p.cool <= 0) attack();
   for (const m of monsters) {
     m.hit -= dt;
@@ -719,7 +866,7 @@ function step(dt) {
       }
       if (m.charge > 0) {
         m.charge -= dt;
-        speed = m.charge > 0.52 ? 0 : 145;
+        speed = m.charge > 0.52 ? 0 : 145 + (profile.stage - 1) * 14;
       }
     }
     if (m.hit <= 0)
@@ -733,7 +880,7 @@ function step(dt) {
   }
   if (scene === 'hill') {
     cam = Math.max(0, Math.min(FIELD - W, p.x - W * 0.46));
-    if (!invited) {
+    if (!invited && !portalOpen()) {
       bell -= dt;
       if (bell <= 5 && !images.has('oasis-gate')) warm(['oasis-gate']);
       if (bell <= 0) {
@@ -771,13 +918,20 @@ function drawPortal() {
   g.fillStyle = '#d8fff6';
   g.font = 'bold 12px system-ui';
   g.textAlign = 'center';
-  g.fillText('오아시스 완료', x, y - 51);
+  g.fillText(
+    returnField ? '광장 복귀' : profile.stage === lastStage ? '사막 완료' : '다음 스테이지',
+    x,
+    y - 51,
+  );
   g.restore();
 }
 function draw() {
   beginPaint();
   if (scene === 'hill') fieldTerrain();
-  if (portalOpen()) drawPortal();
+  if (portalOpen()) {
+    drawPortal();
+    drawChest();
+  }
   const edge = 72;
   for (const m of monsters) {
     const x = m.x - cam;
@@ -789,7 +943,7 @@ function draw() {
     drawOasisMonster(m, x, bob);
     if (guard) {
       const center = Math.min(cropX + viewWidth - 65, Math.max(cropX + 65, x));
-      const top = m.y - 109,
+      const top = m.y - (profile.stage === 1 ? 109 : 120),
         half = 60;
       g.font = 'bold 11px system-ui';
       g.textAlign = 'center';
@@ -834,7 +988,8 @@ function draw() {
     }
   }
   g.globalAlpha = scene !== 'lobby' && player.inv > 0 && Math.sin(t * 35) > 0 ? 0.5 : 1;
-  if (profile.hero >= 0) drawOasisHero(player.x - cam);
+  if (player.sinking) drawSinkingHero();
+  else if (profile.hero >= 0) drawOasisHero(player.x - cam);
   g.globalAlpha = 1;
   g.textAlign = 'center';
   g.font = 'bold 16px system-ui';
@@ -854,6 +1009,8 @@ monsters = [];
 resetPlayer(440);
 updateHUD();
 if (profile.hero < 0) choose();
+else if (desertPreview) goField();
+else if (startOasis) enterStage(1);
 else warm(fieldAssets());
 fitSurface();
 new ResizeObserver(fitSurface).observe(cv);
