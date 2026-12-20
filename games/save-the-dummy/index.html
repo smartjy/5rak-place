@@ -1,5 +1,15 @@
 <!doctype html><html><head><meta charset=utf8>
-<meta name="robots" content="noindex, nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="robots" content="noindex, nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+#cast{display:flex;gap:9px;justify-content:center;margin:10px auto 16px;max-width:368px}
+#cast button{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;position:relative;min-width:0;background:#fff;color:#38304e;padding:5px 8px;border:2px solid #d5cfdf;border-radius:17px;box-shadow:0 3px #d5cfdf;font:inherit;line-height:1.15;cursor:pointer;touch-action:manipulation}
+#cast svg{width:clamp(38px,12vw,55px);flex:none}
+#cast span{font-size:clamp(15px,4.6vw,20px);text-align:left;white-space:nowrap}
+#cast button:hover{background:#f6f2ff}
+#cast button[aria-pressed=true]{border-color:#7551da;background:#f2edff;box-shadow:0 3px #6843bd;color:#5636aa}
+#cast button[aria-pressed=true]::after{content:'✓';position:absolute;right:-4px;top:-6px;background:#7551da;border-radius:50%;color:white;font:bold 14px/20px sans-serif;width:20px}
+#cast button:focus-visible{outline:3px solid #e28e12;outline-offset:3px}
+@media(max-width:360px){#cast button{padding:4px 2px;gap:3px}#cast svg{width:34px}}
+</style></head><body>
 <title>DOUMY 2 더미를 살려라</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +29,12 @@ html{height:100%}
 body{height:100%;margin:0;background:var(--bg);color:var(--fg);
   font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap:has(#previewBar:not([hidden])) :is(#pad,#pauseBtn,#muteBtn){display:none}
+#outsideBtn{font-size:17px;padding:7px 18px;margin:0 0 10px}
+#previewBar{position:absolute;bottom:5%;left:50%;width:max-content;max-width:97%;text-align:center;transform:translateX(-50%);z-index:5}
+#previewBar h2{font-size:24px;background:#2a1f45cc;color:#fff;border-radius:18px;padding:6px 10px}
+#previewBar button{font-size:18px;padding:10px 14px;margin:4px}
+#nextOutside{background:#198c7d;box-shadow:0 5px 0 #125a51}
 #wrap{position:relative;width:100%;height:100%}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #view{cursor:crosshair}
@@ -132,10 +148,17 @@ button.ghost:active{transform:none;box-shadow:none}
     <button data-t="3" aria-label="해독 물약 고르기 (4번 키)"><span>4 🧪 <b class="cnt">5</b></span><small>배탈</small></button>
   </div>
 
+  <div id="previewBar" hidden>
+    <h2 id="previewName"></h2>
+    <button id="nextOutside">다음 병원 ▶</button>
+    <button id="backInside">메뉴로 돌아가기</button>
+  </div>
   <div class="overlay show" id="titleScreen">
     <div class="card">
       <h1>DOUMY 2</h1>
       <p class="sub">더미를 살려라!</p>
+      <button id="outsideBtn" class="ghost">🏥 병원 외관 보기</button>
+      <div id="cast" role="group" aria-label="캐릭터 선택"><button type="button" data-cast="0" aria-pressed="false"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="35" fill="#dceeff"/><path d="M12 61Q36 31 60 61Q37 82 12 61" fill="#139e92"/><circle cx="36" cy="34" r="22" fill="#ffdbb7"/><path d="M13 32A23 23 0 0 1 59 32Z" fill="#3b2a20"/><path d="M11 60L22 51L35 71Q19 69 11 60M61 60L50 51L37 71Q53 69 61 60" fill="white"/><path d="M22 54Q36 72 50 54" stroke="#273858" fill="none" stroke-width="2"/><circle cx="45" cy="60" r="3.5" fill="#9bb6c3"/><path d="M16 22H56" stroke="#84b7ce" stroke-width="5"/><circle cx="36" cy="21" r="9" fill="#e6ffff" stroke="#84b7ce" stroke-width="3"/><ellipse cx="28" cy="36" rx="2.8" ry="3.8" fill="#29213e"/><circle cx="27" cy="35" r="1" fill="#fff"/><ellipse cx="44" cy="36" rx="2.8" ry="3.8" fill="#29213e"/><circle cx="43" cy="35" r="1" fill="#fff"/><path d="M32 45Q36 50 40 45" fill="none" stroke="#342039" stroke-width="2.3" stroke-linecap="round"/></svg><span>남자 의사</span></button><button type="button" data-cast="1" aria-pressed="false"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="35" fill="#fddecf"/><circle cx="48" cy="17" r="13" fill="#232039"/><path d="M34 10Q44 8 56 21" fill="none" stroke="#25baab" stroke-width="5"/><path d="M12 61Q36 31 60 61Q37 82 12 61" fill="#139e92"/><circle cx="36" cy="34" r="22" fill="#ffdbb7"/><path d="M15 43C3 14 34 4 47 11Q67 20 56 44L50 29Q42 27 39 19Q33 29 21 30Z" fill="#232039"/><path d="M11 60L22 51L35 71Q19 69 11 60M61 60L50 51L37 71Q53 69 61 60" fill="white"/><path d="M22 54Q36 72 50 54" stroke="#273858" fill="none" stroke-width="2"/><circle cx="45" cy="60" r="3.5" fill="#9bb6c3"/><ellipse cx="54" cy="17" rx="3" ry="5" fill="#ff88a4" transform="rotate(0 54 21)"/><ellipse cx="54" cy="17" rx="3" ry="5" fill="#ff88a4" transform="rotate(72 54 21)"/><ellipse cx="54" cy="17" rx="3" ry="5" fill="#ff88a4" transform="rotate(144 54 21)"/><ellipse cx="54" cy="17" rx="3" ry="5" fill="#ff88a4" transform="rotate(216 54 21)"/><ellipse cx="54" cy="17" rx="3" ry="5" fill="#ff88a4" transform="rotate(288 54 21)"/><circle cx="54" cy="21" r="3.3" fill="#ffdf6d"/><ellipse cx="28" cy="36" rx="2.8" ry="3.8" fill="#29213e"/><circle cx="27" cy="35" r="1" fill="#fff"/><ellipse cx="23" cy="44" rx="4" ry="2" fill="#fd9085"/><ellipse cx="44" cy="36" rx="2.8" ry="3.8" fill="#29213e"/><circle cx="43" cy="35" r="1" fill="#fff"/><ellipse cx="49" cy="44" rx="4" ry="2" fill="#fd9085"/><path d="M32 45Q36 50 40 45" fill="none" stroke="#342039" stroke-width="2.3" stroke-linecap="round"/></svg><span>여자 의사</span></button></div>
       <ul class="rules">
         <li>🩺 아픈 더미 가까이 가서 클릭(스페이스바)으로 치료해요</li>
         <li>🎒 숫자키 1~4로 약 고르기: 🩹 혹 · ♨️ 꽁꽁 · 🧴 화상 · 🧪 배탈</li>
@@ -214,7 +237,7 @@ button.ghost:active{transform:none;box-shadow:none}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../lib/three-r128/three.min.js"></script>
 <script>
 (function(){
 // 1편 같은 만화 느낌: 음영을 3단계로 끊어 칠해요
@@ -223,6 +246,26 @@ if (window.THREE){
   gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
   THREE.MeshLambertMaterial = function(p){ return new THREE.MeshToonMaterial(Object.assign({ gradientMap: gm }, p || {})); };
 }
+// 캐릭터 선택과 게임 기록은 따로 저장해요.
+const castKey = 'doumy-cast-save';
+let femaleHero = false;
+try { femaleHero = localStorage.getItem(castKey) === '1'; } catch (_) {}
+const castButtons = document.querySelectorAll('#cast button');
+function paintCast(){
+  castButtons.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.cast === '1') === femaleHero)));
+}
+castButtons.forEach(b => b.addEventListener('click', () => {
+  femaleHero = b.dataset.cast === '1';
+  paintCast();
+  try { localStorage.setItem(castKey, b.dataset.cast); } catch (_) {}
+  if (docModel) {
+      scene.remove(docModel.root);
+      docModel.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      docModel = null;
+    }
+    if (femaleHero) setView('top');
+}));
+paintCast();
 const cv = document.getElementById('view');      // 3D 화면 (입력도 여기서 받아요)
 const hud = document.getElementById('game');     // 글자·지도·조준점을 그리는 투명한 화면
 const hudCtx = hud.getContext('2d');
@@ -395,7 +438,7 @@ function spawnDumy(){
   const s1 = pickSym(c.syms);
   const sym = [s1];
   if (Math.random() < c.combo) sym.push(pickSym(c.syms, s1));
-  const d = { x: DOOR.x, y: DOOR.y + 20, bed, sym, fee: sym.length * FEE, state: 'in', pat: c.patience, patMax: c.patience,
+  const d = { x: DOOR.x, y: WALL-82, entering:true, bed, sym, fee: sym.length * FEE, state: 'in', pat: c.patience, patMax: c.patience,
               col: PALETTES[Math.floor(Math.random() * PALETTES.length)], t: 0, healT: 0, face: 1,
               bandage: false, hop: 0, wobble: Math.random() * 6 };
   bed.occ = d;
@@ -434,7 +477,7 @@ const BOSS_FEE = 100;
 function spawnVillain(kind){
   kind = kind || VILLAIN_KINDS[Math.floor(Math.random() * 3)];
   const c = dayConfig(game.day);
-  const base = { x: DOOR.x, y: DOOR.y + 20, col: EVIL, evil: true, t: 0, healT: 0, face: 1, bandage: false, hop: 1, wobble: 0, sym: [], pat: 1, patMax: 1 };
+  const base = { x: DOOR.x, y: WALL-82, entering:true, col: EVIL, evil: true, t: 0, healT: 0, face: 1, bandage: false, hop: 1, wobble: 0, sym: [], pat: 1, patMax: 1 };
   let d;
   if (kind === 'boss'){
     // 아픈 악당: 증상 4개를 다 고쳐 주면 착해지고 큰돈을 내요. 빈 침대가 날 때까지 기다렸다가 들어와요
@@ -515,7 +558,7 @@ function updateVillain(d, dt){
     d.actT -= dt;
     if (d.actT <= 0){ d.actT = d.kind === 'thief' ? 2.5 : 4; villainAct(d); }
   } else if (d.state === 'vflee'){
-    if (moveToward(d, DOOR.x, DOOR.y, 260, dt)) d.gone = true;
+    throughDoor(d,dt,260,true);
   }
 }
 function treat(d){
@@ -1003,6 +1046,7 @@ function moveToward(o, tx, ty, sp, dt){
 // 침대와 약장은 지나갈 수 없어요
 function blocked(x, y){
   const R = 22;
+  if (y<WALL+30 && (Math.abs(x-DOOR.x)>66-R || doorOpen<.95)) return true;
   for (const b of BEDS) if (x > b.x - 68 - R && x < b.x + 68 + R && y > b.y - 52 - R && y < b.y + 26 + R) return true;
   if (x > 55 - R && x < 205 + R && y > 440 - R && y < 515 + R) return true;
   return false;
@@ -1026,7 +1070,7 @@ function updateDoc(dt){
     let vx = fx * f + rx * sd, vy = fy * f + ry * sd;
     const k = Math.hypot(vx, vy); vx /= k; vy /= k;
     const nx = Math.max(LEFT + 25, Math.min(RIGHT - 25, doc.x + vx * SP * dt));
-    const ny = Math.max(WALL + 30, Math.min(BOTTOM + 5, doc.y + vy * SP * dt));
+    const ny = Math.max(WALL - 118, Math.min(BOTTOM + 5, doc.y + vy * SP * dt));
     if (!blocked(nx, doc.y)) doc.x = nx;
     if (!blocked(doc.x, ny)) doc.y = ny;
     moving = true;
@@ -1103,6 +1147,9 @@ function updateNurse(n, dt){
 
 function updateDumy(d, dt){
   d.t -= dt; d.hop = Math.max(0, d.hop - dt * 3);
+  if (d.entering && (d.state==='in'||d.state==='vin')){
+    throughDoor(d,dt,170,false);return;
+  }
   if (d.isVillain){ updateVillain(d, dt); return; }
   if (d.state === 'in'){
     if (moveToward(d, d.bed.x, d.bed.y, 170, dt)){ d.state = 'wait'; d.hop = 1; }
@@ -1127,11 +1174,12 @@ function updateDumy(d, dt){
   } else if (d.state === 'angry'){
     if (d.t <= 0) d.state = 'stomp';
   } else if (d.state === 'leave' || d.state === 'stomp'){
-    if (moveToward(d, DOOR.x, DOOR.y, d.state === 'leave' ? 190 : 230, dt)) d.gone = true;
+    throughDoor(d,dt,d.state==='leave'?190:230,true);
   }
 }
 function update(dt){
   game.t += dt; game.stateT += dt;
+  updateDoor(dt);
   if (game.shopOpen) return;
   if (game.state === 'play'){
     updateDoc(dt);
@@ -1375,6 +1423,171 @@ function addOutline(obj, w){
     ol.userData.outline = true; ol.scale.setScalar(1 + w / Math.max(4, o.geometry.boundingSphere.radius)); o.add(ol);
   }
 }
+// 병원 바깥은 메뉴에서 살펴보고, 내려다볼 때는 지붕을 단면으로 보여 줘요.
+let roof, roofEdge, entry, doorPanel, doorLamp, doorOpen=0, preview=false;
+const previewBar=document.getElementById('previewBar');
+function previewHospital(on){
+  if(game.state!=='menu')return;
+  preview=on;
+  show(on?null:'titleScreen');
+  previewBar.hidden=!on;
+  document.getElementById('previewName').textContent=THEMES[game.map].sign;
+  document.getElementById(on?'backInside':'outsideBtn').focus({preventScroll:true});
+}
+document.getElementById('outsideBtn').onclick=()=>previewHospital(true);
+document.getElementById('backInside').onclick=()=>previewHospital(false);
+document.getElementById('nextOutside').onclick=()=>{
+  const maps=Object.keys(THEMES);
+  document.querySelectorAll('#mapPick button')[(maps.indexOf(game.map)+1)%maps.length].click();
+  previewHospital(true);
+};
+window.addEventListener('keydown',e=>{if(preview&&e.key==='Escape')previewHospital(false);});
+function hospitalShell(th,wh,cx,cz,rw,rd){
+  const night=game.map==='halloween';
+  const [tile,trim]=({basic:['#268878','#145567'],city:['#4278bf','#264b88'],park:['#ee607a','#ad345e'],halloween:['#724193','#351d56']})[game.map];
+  const white=night?'#ffdfb3':'#fff8e5';
+  function group(parent){const g=new THREE.Group();parent.add(g);return g;}
+  function box(g,c,w,h,d,x,y,z){
+    return mesh(new THREE.BoxGeometry(w,h,d),L(c),x,y,z,g);
+  }
+  function sign(g,text,bg,fg,w,h,x,y,z,turn=false){
+    const tex=labelTex(text,bg,fg,512,112,62);
+    const board=mesh(new THREE.PlaneGeometry(w,h),B('#ffffff',{map:tex}),x,y,z,g);
+    if(turn)board.rotation.y=Math.PI;
+  }
+  const wall=group(roomGroup);
+  const half=rd/2, over=26, rise=128, pitch=Math.atan2(rise,half);
+  const len=Math.hypot(half,rise)+over;
+  roof=group(roomGroup);
+  for(const s of [-1,1]){
+    const slope=group(roof);
+    slope.position.set(cx,wh+rise,cz);slope.rotation.x=s*pitch;
+    box(slope,tile,rw+54,13,len,0,0,s*len/2);
+    box(slope,trim,rw+60,17,12,0,0,s*len);
+    box(slope,white,rw+58,8,10,0,-10,s*len);
+    for(let j=-12;j<=12;j++)box(slope,trim,4,4,len,j*40,7,s*len/2);
+    for(let j=1;j<=5;j++)box(slope,tile,rw+56,6,6,0,8,s*j*len/6);
+    // 실내 서까래
+    box(slope,night?'#533864':'#fff2d4',rw,6,len,0,-8,s*len/2);
+    for(let k=-2;k<=2;k++)box(slope,trim,13,12,len,185*k,-16,s*len/2);
+    const triangle=new THREE.Shape();
+    triangle.moveTo(-half,0);triangle.lineTo(half,0);triangle.lineTo(0,rise);triangle.closePath();
+    const gable=mesh(new THREE.ShapeGeometry(triangle),L(th.wall,{side:THREE.DoubleSide}),cx+s*rw/2,wh,cz,roof);
+    gable.rotation.y=Math.PI/2;
+    for(const x of [LEFT,RIGHT]){
+      const edge=box(roof,white,12,15,len,x+(x===LEFT?-18:18),wh+rise-len*Math.sin(pitch)/2,cz+s*len*Math.cos(pitch)/2);
+      edge.rotation.x=s*pitch;
+    }
+  }
+  box(roof,trim,rw+76,19,23,cx,wh+rise+4,cz);
+  for(const x of [260,540,820]){
+    box(roof,trim,6,56,6,x,wh+rise-29,cz);
+    mesh(new THREE.CylinderGeometry(22,42,21,24),L(tile),x,wh+rise-62,cz,roof);
+    mesh(new THREE.CylinderGeometry(38,38,6,24),B('#fffbd2'),x,wh+rise-74,cz,roof);
+  }
+  roofEdge=group(roomGroup);
+  const cut=group(roofEdge);
+  cut.position.set(cx,wh+12,WALL+8);cut.rotation.x=.52;
+  box(cut,trim,rw+36,13,12,0,0,0);
+  box(cut,tile,rw+28,12,114,0,0,-57);
+  for(let j=-12;j<=12;j++)box(cut,trim,4,5,114,39*j,6,-57);
+  for(let j=1;j<4;j++)box(cut,tile,rw+32,7,6,0,8,-30*j);
+  box(cut,trim,rw+36,14,10,0,0,-114);
+  // 외벽과 세 개의 창
+  for(const side of [-1,1]){
+    const m=mesh(new THREE.PlaneGeometry(rd,wh),L(th.wall),cx+side*(rw/2+1),wh/2,cz,wall);
+    m.rotation.y=side*Math.PI/2;
+    box(wall,trim,8,34,rd,cx+side*(rw/2+2),17,cz);
+  }
+  for(const [lo,hi] of [[LEFT,DOOR.x-66],[DOOR.x+66,RIGHT]]){
+    const face=mesh(new THREE.PlaneGeometry(hi-lo,wh),L(th.wall),(lo+hi)/2,wh/2,WALL-1,wall);
+    face.rotation.y=Math.PI;
+    box(wall,trim,hi-lo,32,8,(lo+hi)/2,16,WALL-5);
+  }
+  box(wall,th.wall,132,wh-179,4,DOOR.x,(wh+179)/2,WALL-3);
+  for(const x of [367,588,811]){
+    box(wall,white,149,100,8,x,100,WALL-7);
+    box(wall,night?'#ffb64d':'#78c7e7',132,84,7,x,100,WALL-12);
+    box(wall,white,7,90,6,x,100,WALL-17);
+    box(wall,white,136,6,6,x,110,WALL-17);
+    box(wall,trim,163,9,26,x,49,WALL-15);
+  }
+  sign(wall,'✚  '+th.sign,th.signBg,'#ffffff',253,51,582,184,WALL-16,true);
+  // 지붕 위의 병원 표지
+  const emblem=group(roof);
+  emblem.position.set(580,313,225);emblem.rotation.x=-pitch;
+  box(emblem,white,100,13,100,0,0,0);
+  box(emblem,'#f44762',24,8,76,0,10,0);
+  box(emblem,'#f44762',76,8,24,0,10,0);
+  // 센서식 미닫이문. 벽 옆으로 들어가도록 문짝을 벽보다 살짝 앞에 둬요.
+  entry=group(roomGroup);entry.position.set(DOOR.x,0,WALL);
+  doorPanel=group(entry);doorPanel.position.z=11;doorOpen=0;
+  box(doorPanel,trim,132,178,7,0,89,3);
+  for(const s of [-1,1]){
+    box(doorPanel,white,116,160,2,0,89,3+s*4);
+    box(doorPanel,night?'#786bac':'#92dcee',104,97,2,0,113,3+s*6);
+    box(doorPanel,tile,104,35,2,0,34,3+s*6);
+    box(doorPanel,white,103,9,2,0,94,3+s*8);
+    box(doorPanel,white,12,38,2,0,124,3+s*8);
+    box(doorPanel,white,38,12,2,0,124,3+s*8);
+    box(doorPanel,'#ffba2c',7,38,7,-48,82,3+s*10);
+    if(s>0)sign(entry,'자동문',trim,'#ffffff',127,28,0,198,19);
+  }
+  for(const s of [-1,1])box(entry,trim,10,187,26,s*71,93,0);
+  box(entry,trim,153,33,31,0,198,0);
+  doorLamp=box(entry,'#ffce58',37,6,36,0,219,0);
+  box(entry,tile,177,10,69,0,223,-29);
+  box(entry,trim,181,28,9,0,212,-64);
+  sign(entry,'자동문',trim,'#ffffff',119,26,0,212,-69,true);
+  box(entry,th.signBg,135,2,52,0,1,38);
+  // 문 앞 보도와 정원
+  box(roomGroup,night?'#423865':'#63ad73',5100,6,5100,500,-10,0);
+  for(let j=0;j<15;j++){
+    const x=-1400+280*j;
+    mesh(new THREE.SphereGeometry(350+(j%4)*48,18,10),B(night?'#40375e':j%2?'#83c99b':'#98d6a1'),x,-222,1460+(j%3)*160,roomGroup);
+  }
+  const skyColor=night?'#ffe28c':'#ffda58';
+  mesh(new THREE.SphereGeometry(86,24,16),B(skyColor),-545,520,982,roomGroup);
+  if(!night)for(const x of [0,860,1250]){
+    for(const j of [-1,0,1]){
+      const c=mesh(new THREE.SphereGeometry(1,16,10),B('#f7fcff'),x+100*j,535-44*Math.abs(j),1120,roomGroup);
+      c.scale.set(112,72,65);
+    }
+  }
+  box(roomGroup,night?'#8d83a0':'#f4dfbd',172,6,820,DOOR.x,-3,WALL-410);
+  for(let j=0;j<8;j++)box(roomGroup,night?'#675881':'#dcc39c',170,1,3,DOOR.x,.1,WALL-51-j*78);
+  for(const [x,z,r] of [[-98,-48,61],[326,-110,52],[887,-122,65],[1080,205,86],[-56,404,74],[631,-415,90],[-305,-381,87]]){
+    box(roomGroup,'#945936',23,85,23,x,37,z);
+    mesh(new THREE.SphereGeometry(r,14,10),L(night?'#52407c':'#48a661'),x,98,z,roomGroup);
+    mesh(new THREE.SphereGeometry(r*.72,14,10),L(night?'#73508a':'#88c950'),x+r*.46,84,z,roomGroup);
+  }
+  for(let i=0;i<16;i++){
+    const x=265+i*43;
+    mesh(new THREE.SphereGeometry(22+(i%3)*3,10,7),L(night?'#452e62':'#3ea676'),x,9,64,roomGroup);
+    mesh(new THREE.SphereGeometry(6,8,6),L(['#ffd347','#ff6891',white][i%3]),x,26,50,roomGroup);
+  }
+}
+function updateDoor(dt){
+  const closeToDoor=o=>Math.abs(o.x-DOOR.x)<115&&Math.abs(o.y-WALL)<124;
+  const open=game.state==='menu'?preview&&game.t%6>3.35:
+    closeToDoor(game.doc)||game.dumies.some(closeToDoor);
+  doorOpen=Math.max(0,Math.min(1,doorOpen+(open?1:-1)*dt*4));
+  if(doorPanel){
+    doorPanel.position.x=137*doorOpen;
+    doorLamp.material.color.set(open?'#4efd97':'#ffce58');
+  }
+}
+// 드나들 때는 문 한가운데를 먼저 지나가요.
+function throughDoor(d,dt,speed,leaving){
+  if(leaving){
+    if(!d.atExit){
+      d.atExit=moveToward(d,DOOR.x,WALL+65,speed,dt);
+      if(d.atExit)d.x=DOOR.x;
+    }
+    else if(moveToward(d,DOOR.x,WALL-82,speed,dt))d.gone=true;
+  }else if(moveToward(d,DOOR.x,WALL+65,speed,dt))d.entering=false;
+}
+
 function init3D(){
   if (!window.THREE){ return; }
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch(e){ renderer = null; return; }
@@ -1395,7 +1608,7 @@ function buildRoom(){
   }
   roomGroup = new THREE.Group(); scene.add(roomGroup);
   const th = THEMES[game.map] || THEMES.basic;
-  scene.background = new THREE.Color(th.out);
+  scene.background = new THREE.Color(game.map==='halloween'?th.out:'#a7ddff');
   const WH3 = 240, Z0 = WALL, Z1 = BOTTOM + 20, RW = RIGHT - LEFT, RD = Z1 - Z0;
   const cx = (LEFT + RIGHT) / 2, cz = (Z0 + Z1) / 2;
   // 바닥 (2D 때와 같은 체크무늬 타일)
@@ -1403,9 +1616,7 @@ function buildRoom(){
   ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(RW / 248, RD / 248);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), lambert(null, ft));
   floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); roomGroup.add(floor);
-  // 천장
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshBasicMaterial({ color: game.map === 'halloween' ? '#2a2140' : '#f4f6f2' }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WH3, cz); roomGroup.add(ceil);
+  // 경사진 지붕의 안쪽 면이 천장이 돼요.
   // 벽 (아래쪽 띠 무늬)
   const wallTex = (wide) => {
     const t = texFrom(256, 128, g => {
@@ -1416,13 +1627,13 @@ function buildRoom(){
     });
     t.wrapS = THREE.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(wide / 240)), 1); return t;
   };
-  addPlane(RW, WH3, lambert(null, wallTex(RW)), cx, WH3 / 2, Z0, 0);
+  for(const [lo,hi] of [[LEFT,DOOR.x-66],[DOOR.x+66,RIGHT]]){
+    addPlane(hi-lo, WH3, lambert(null,wallTex(hi-lo)),(lo+hi)/2,WH3/2,Z0,0);
+  }
+  addPlane(132, WH3-179, lambert(th.wall),DOOR.x,(WH3+179)/2,Z0,0);
   frontWall = addPlane(RW, WH3, lambert(null, wallTex(RW)), cx, WH3 / 2, Z1, Math.PI);
   addPlane(RD, WH3, lambert(null, wallTex(RD)), LEFT, WH3 / 2, cz, Math.PI / 2);
   addPlane(RD, WH3, lambert(null, wallTex(RD)), RIGHT, WH3 / 2, cz, -Math.PI / 2);
-  // 입구 문
-  addBox(110, 180, 8, lambert('#8a5a35'), DOOR.x, 90, Z0 + 4);
-  addPlane(90, 165, lambert(null, labelTex('입구', '#b07a4a', '#ffffff', 128, 220, 40)), DOOR.x, 86, Z0 + 8.5, 0);
   // 간판과 창문
   const signW = Math.max(240, th.sign.length * 34 + 90);
   addPlane(signW, 58, lambert(null, labelTex('✚ ' + th.sign, th.signBg, '#ffffff', 512, 112, 56)), WW / 2 + 60, 185, Z0 + 2, 0);
@@ -1447,6 +1658,7 @@ function buildRoom(){
   [0, 1, 2, 3].forEach(i => { const tl = makeTool(i); tl.position.set(82 + i * 32, i === 3 ? 108 : 104, 477); tl.rotation.y = 0.4 - i * 0.25; roomGroup.add(tl); });
   // 장식
   addOutline(roomGroup, 1.6);
+  hospitalShell(th,WH3,cx,cz,RW,RD);
   decoAnims.length = 0;
   [[th.deco[0], 240, Z0 + 30, 0.3], [th.deco[1], 935, 590, -2.4], [th.deco[2], 62, 592, 2.3]].forEach(([k, x, z, ry]) => {
     const dg = makeDeco(k); dg.position.set(x, 0, z); dg.rotation.y = ry; roomGroup.add(dg);
@@ -1875,11 +2087,36 @@ function makeNurseModel(n){
   mesh(new THREE.BoxGeometry(14, 3, 1), redM, 0, 68, 16, rig);
   mesh(new THREE.BoxGeometry(3, 14, 1), redM, 0, 68, 16, rig);
   mesh(new THREE.SphereGeometry(18, 20, 16), skinM, 0, 100, 0, rig);
-  mesh(new THREE.SphereGeometry(19, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM, 0, 101, -1, rig);
-  mesh(new THREE.SphereGeometry(8, 12, 10), hairM, 0, 100, -17, rig);
+  if (n.isDoc && femaleHero){
+    // 여자 의사 — 올림머리와 무궁화 머리핀
+    const black=L('#231f32'), petal=L('#ff88a4'), gold=L('#ffce52'), mint=L('#178e92');
+    const lock=(x,y,z,w,h,d,angle=0)=>{
+      const o=mesh(new THREE.SphereGeometry(w,16,12),black,x,y,z,rig);
+      o.scale.set(1,h/w,d/w);o.rotation.z=angle;
+    };
+    lock(0,104,-4,19.3,16.5,17.8);
+    lock(0,113,-17,12,12,11);
+    lock(-7,110,10,11,5,6,.43);
+    lock(10,110,9,9,5,6,-.67);
+    for(const s of [-1,1])lock(16*s,101,2,3.6,10,6,.12*s);
+    mesh(new THREE.TorusGeometry(9,1.9,8,20),mint,0,112,-16,rig).rotation.x=.9;
+    const flower=new THREE.Group();rig.add(flower);flower.position.set(14,113,8);
+    flower.rotation.set(-.56,.55,0);
+    for(let i=0;i<5;i++){
+      const a=i*2*Math.PI/5;
+      const o=mesh(new THREE.SphereGeometry(2.55,12,8),petal,Math.sin(a)*3.4,Math.cos(a)*3.4,0,flower);
+      o.scale.set(1,1.28,.65);o.rotation.z=-a;
+    }
+    mesh(new THREE.SphereGeometry(2.2,12,8),gold,0,0,1.4,flower);
+    mesh(new THREE.BoxGeometry(11,7,1),mint,9,58,15,rig).rotation.y=.38;
+    mesh(new THREE.BoxGeometry(6,2,1),whiteM,9,58,16,rig).rotation.y=.38;
+  } else {
+    mesh(new THREE.SphereGeometry(19, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM, 0, 101, -1, rig);
+    mesh(new THREE.SphereGeometry(8, 12, 10), hairM, 0, 100, -17, rig);
+  }
   if (n.isDoc){
     // 의사 선생님: 이마 반사경, 청진기, 초록 옷깃
-    mesh(new THREE.CylinderGeometry(6, 6, 2, 14), L('#d7e3ef'), 0, 113, 15, rig).rotation.x = Math.PI / 2;
+    if (!femaleHero) mesh(new THREE.CylinderGeometry(6, 6, 2, 14), L('#d7e3ef'), 0, 113, 15, rig).rotation.x = Math.PI / 2;
     const st = mesh(new THREE.TorusGeometry(9, 1.2, 6, 16, Math.PI), darkM, 0, 80, 12, rig); st.rotation.z = Math.PI;
     mesh(new THREE.SphereGeometry(3, 8, 6), L('#9aa7b8'), 0, 70, 15, rig);
     mesh(new THREE.CylinderGeometry(14.6, 15.2, 6, 18), L('#2fbf9b'), 0, 80, 0, rig);
@@ -1982,8 +2219,9 @@ function initViewModel(){
   const l = new THREE.DirectionalLight(0xffffff, 0.45); l.position.set(-30, 60, 40); vmScene.add(l);
   vmHand = new THREE.Group(); vmScene.add(vmHand);
   const sleeve = mesh(new THREE.CylinderGeometry(6.5, 7.5, 40, 16), L('#ffffff'), 0, -22, 0, vmHand);
-  mesh(new THREE.CylinderGeometry(6.7, 6.7, 4, 16), L('#2fbf9b'), 0, -3, 0, vmHand);
+  const cuff = mesh(new THREE.CylinderGeometry(6.7, 6.7, 4, 16), L('#2fbf9b'), 0, -3, 0, vmHand);
   mesh(new THREE.SphereGeometry(6.5, 14, 12), L('#ffd9b3'), 0, 4, 0, vmHand);
+  vmHand.userData.cuff=cuff;
   vmToolSlot = new THREE.Group(); vmToolSlot.position.set(0, 12, 3); vmHand.add(vmToolSlot);
 }
 function updateViewModel(dt){
@@ -1995,6 +2233,7 @@ function updateViewModel(dt){
   const doc = game.doc, small = W < 760;
   const work = doc.workT > 0 ? Math.sin(doc.workT * 30) : 0;
   const bob = Math.sin(doc.walkT * 11);
+  vmHand.userData.cuff.material.color.set(femaleHero?'#ff88a4':'#2fbf9b');
   vmHand.scale.setScalar(0.75);
   vmHand.position.set(small ? 14 : 26, -24 + bob * 1.5 + (small ? 6 : 0), -66);
   vmHand.rotation.set(-0.35 + work * 0.45, 0.25, -0.35 + bob * 0.05);
@@ -2032,12 +2271,19 @@ function sync3D(){
   }
   if (docModel) docModel.root.visible = showDoc;
   if (frontWall) frontWall.visible = !showDoc;
+  roof.visible=!showDoc;
+  roofEdge.visible=showDoc;
   decoAnims.forEach(f => f(game.t));
   syncParts(); syncTexts();
 }
 function placeCamera(){
   const doc = game.doc;
   if (game.state === 'menu'){
+    if(preview){
+      const d=Math.max(805,807/camera.aspect);
+      camera.position.set(500+Math.sin(game.t*.35+.64)*d*.27,165+d*.33,245-d);
+      camera.lookAt(500,118,255);return;
+    }
     camera.position.set(200, EYE, 400);
     camera.rotation.set(-0.12, -Math.PI / 2 + 0.35 + Math.sin(game.t * 0.35) * 0.45, 0);
     return;
@@ -2066,13 +2312,13 @@ function project(x, h, z){
 function drawMiniMap(top){
   const mw = Math.min(230, W * 0.34), sc = mw / (RIGHT - LEFT), mh = (BOTTOM + 20 - WALL) * sc;
   const x0 = 14, y0 = top + 8;
-  const mx = x => x0 + (x - LEFT) * sc, my = y => y0 + (y - WALL) * sc;
+  const mx = x => x0 + (x - LEFT) * sc, my = y => y0 + Math.max(0,y - WALL) * sc;
   ctx.fillStyle = 'rgba(42,31,69,.72)'; rrect(x0 - 6, y0 - 6, mw + 12, mh + 12, 12);
   ctx.fillStyle = 'rgba(255,255,255,.9)'; rrect(x0, y0, mw, mh, 6);
   const open = dayConfig(game.day).beds;
   BEDS.forEach((b, i) => { ctx.fillStyle = i < open ? '#9fd8ff' : '#d8dce2'; rrect(mx(b.x - 62), my(b.y - 52), 124 * sc, 72 * sc, 3); });
   ctx.fillStyle = '#2fbf9b'; rrect(mx(55), my(440), 150 * sc, 75 * sc, 3);
-  ctx.fillStyle = '#8a5a35'; rrect(mx(DOOR.x - 50), y0, 100 * sc, 6, 2);
+  ctx.fillStyle = doorOpen>.95?'#168e62':'#8a5a35'; rrect(mx(DOOR.x - 66), y0, 132 * sc, 6, 2);
   for (const d of game.dumies){
     let c = '#b9b2c8';
     if (d.state === 'wait'){ const f = d.pat / d.patMax; c = f > 0.5 ? '#3ddc97' : f > 0.25 ? '#ffb000' : '#ff4d4d'; }
@@ -2152,6 +2398,7 @@ function loop(now){
   draw();
   requestAnimationFrame(loop);
 }
+if(location.hash==='#outside'&&renderer)previewHospital(true);
 requestAnimationFrame(loop);
 })();
 </script>

@@ -38,6 +38,18 @@
       "addedAt": "2026-11-15"
     },
     {
+      "slug": "doumy-2d",
+      "title": "DOUMY 2D 더미를 막아라",
+      "team": "team1",
+      "type": "html",
+      "status": "live",
+      "hidden": false,
+      "score": { "order": "high", "unit": "단계" },
+      "thumb": "thumb.jpg",
+      "summary": "화면을 눌러 돌을 던지고 가까운 더미는 망치로 막아요. 두 영웅 중 한 명을 골라 더 높은 단계에 도전해요!",
+      "addedAt": "2026-12-20"
+    },
+    {
       "slug": "save-the-dummy",
       "title": "DOUMY 2 더미를 살려라",
       "team": "team1",
@@ -58,7 +70,7 @@
       "hidden": false,
       "score": { "order": "high", "unit": "점" },
       "thumb": "thumb.jpg",
-      "summary": "아기 더미의 표정을 보며 일주일 동안 돌봐요. 마지막 날이 지나면 성장 앨범에서 얼마나 자랐는지 확인해요.",
+      "summary": "3D 방에서 우유병을 들고 아기 더미에게 걸어가요. 밥 먹이기부터 자장가까지 11가지 행동으로 일주일 동안 돌봐요.",
       "addedAt": "2026-12-13"
     },
     {
