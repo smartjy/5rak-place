@@ -77,7 +77,11 @@
 
     li.appendChild(root);
     if (special) {
-      root.appendChild(h("span", "game-meta", game.summary));
+      var summary = h("span", "game-meta", game.summary);
+      root.appendChild(summary);
+      FiveRak.visitorCount(game.slug).then(function (n) {
+        if (n) root.insertBefore(h("span", "game-meta game-visits", "👀 누적 방문 " + n + "명"), summary);
+      });
       return li;
     }
 
@@ -277,7 +281,7 @@
   // 게임 목록(games.json)을 못 받았을 때만 오류 안내를 보여요.
   // 1등 기록을 못 읽어도 게임 카드는 그대로 보여 줘요.
   FiveRak.catalog().then(function (c) {
-    // 특별 게임은 학생 팀의 순위, 방문자 수 비교, 리뷰에 포함하지 않아요.
+    // 특별 게임은 방문 수만 보여 주고 학생 팀의 랭킹, 인기 순위, 리뷰에서는 빼요.
     var specials = (c.specials || []).filter(function (g) { return g.status === "live" && !g.hidden; });
     if (specials.length) {
       var grid = document.getElementById("special-grid");
