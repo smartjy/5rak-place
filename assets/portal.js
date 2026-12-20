@@ -147,14 +147,6 @@
     live.sort(function (a, b) {
       return (visitNum(b.slug) - visitNum(a.slug)) || (order[a.slug] - order[b.slug]);
     });
-    // 방문 수가 더 많은 판의 자리에 막아라 3D와 2D를 나란히 놓아요.
-    var three = live.findIndex(function (g) { return g.slug === "doumy"; });
-    var two = live.findIndex(function (g) { return g.slug === "doumy-2d"; });
-    if (three >= 0 && two >= 0) {
-      var pair = [live[three], live[two]];
-      live.splice(Math.max(three, two), 1);
-      live.splice(Math.min(three, two), 1, pair[0], pair[1]);
-    }
     fill("live-grid", "live-section", live, "아직 열린 게임이 없어요. 곧 첫 게임이 들어와요!");
   }
 

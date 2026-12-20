@@ -38,18 +38,6 @@
       "addedAt": "2026-11-15"
     },
     {
-      "slug": "doumy-2d",
-      "title": "DOUMY 2D 더미를 막아라",
-      "team": "team1",
-      "type": "html",
-      "status": "live",
-      "hidden": false,
-      "score": { "order": "high", "unit": "단계" },
-      "thumb": "thumb.jpg",
-      "summary": "화면을 눌러 돌을 던지고 가까운 더미는 망치로 막아요. 두 영웅 중 한 명을 골라 더 높은 단계에 도전해요!",
-      "addedAt": "2026-12-20"
-    },
-    {
       "slug": "save-the-dummy",
       "title": "DOUMY 2 더미를 살려라",
       "team": "team1",
