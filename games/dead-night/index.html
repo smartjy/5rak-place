@@ -1,0 +1,114 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>DEAD NIGHT · 마지막 생존기지</title>
+<style>
+main,main *{box-sizing:border-box;user-select:none}
+body{margin:0;display:grid;place-items:center;background:#07091a;color:#fff6df;height:100dvh;overflow:hidden;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:700}
+main{position:relative;container-type:inline-size;width:min(100vw,177.68dvh);aspect-ratio:1672/941;overflow:hidden;background:#171b3b}
+canvas,#screen{position:absolute;inset:0;width:100%;height:100%}canvas{image-rendering:pixelated}#screen{pointer-events:none;display:grid;place-items:center}
+:where(main) button{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.65cqw;white-space:nowrap;border:.22cqw solid #100e23;background:#293153;color:#fff8e2;box-shadow:inset 0 .2cqw #6274a0,inset 0 -.33cqw #151835,0 .2cqw #090b20;font:inherit;line-height:1;font-weight:900;font-size:1.3cqw;padding:0 1.3cqw;height:3.5cqw;border-radius:.35cqw}
+:where(main) button:hover:enabled{filter:brightness(1.24);transform:translateY(-.09cqw)}:where(main) button:active:enabled{transform:translateY(.12cqw)}:where(main) button:disabled{opacity:.49;cursor:default}:where(main) button:focus-visible{outline:.22cqw solid white}
+.gold{background:#ffad3c;color:#2c1424;box-shadow:inset 0 .23cqw #ffe590,inset 0 -.42cqw #c65a23,0 .26cqw #120e21;height:4.15cqw;font-size:1.58cqw;padding:0 2.5cqw .1cqw}
+#tools{position:absolute;top:1.15cqw;right:1.32cqw;display:flex;gap:.54cqw}
+#tools button{width:2.97cqw;height:2.97cqw;padding:0;background:#161932dd;box-shadow:inset 0 0 0 .12cqw #6a769c,0 .18cqw #0f1025}
+svg{width:1.55cqw;height:1.55cqw;fill:currentColor}
+#tools button[hidden]{display:none}
+.start{position:absolute;bottom:5.0cqw;display:flex;justify-content:center;align-items:center;gap:.8cqw}
+.start .gold{width:18cqw}
+kbd{font:900 1.01cqw monospace;border:.11cqw solid #8c96ba;border-bottom-width:.2cqw;border-radius:.25cqw;background:#212442;padding:.15cqw .42cqw;color:#fff}
+.keys{display:flex;gap:1.75cqw;justify-content:center;align-items:center;font-size:1.13cqw;text-shadow:0 2px #08091b}
+.keys span{display:flex;align-items:center;gap:.46cqw}
+#screen>.keys{position:absolute;bottom:1.42cqw}
+.shade{background:rgba(7,9,30,.68);pointer-events:auto!important}
+.window{background:linear-gradient(#242a4b,#131932);border:.24cqw solid #7d89ac;box-shadow:0 0 0 .34cqw #0a0d20,0 .65cqw 0 .3cqw #090d20,inset 0 0 0 .27cqw #353e63;padding:2.2cqw 2.7cqw;text-align:center;min-width:39cqw;pointer-events:auto}
+h1{font-size:2.55cqw;letter-spacing:-.12cqw;text-shadow:0 .24cqw #090e25;margin:.45cqw 0 1.1cqw}:where(main) p{font-size:1.32cqw;color:#c6d4f7;line-height:1.6;margin:.8cqw auto 1.3cqw}
+.eyebrow{font:900 1.2cqw monospace;letter-spacing:.12cqw;color:#ffbf58}
+.actions{display:flex;align-items:center;justify-content:center;gap:.9cqw;margin-top:1.7cqw}
+.stats{display:flex;justify-content:space-between;gap:2cqw;border-top:.13cqw solid #4b5274;border-bottom:.13cqw solid #4b5274;padding:.9cqw 0;font-size:1.24cqw;color:#b8c8ea}
+.stats b{color:#fff6df}.stats b:last-child,.coins{color:#ffcc57}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.65cqw;margin:1.3cqw 0}
+.item{height:4.65cqw;padding:0 1cqw;justify-content:space-between;text-align:left;min-width:22cqw}
+.item small{font-size:1.04cqw;display:block;margin-top:.38cqw;color:#bbcaef}
+.window .keys{margin-top:1.8cqw}
+.loot,.forecast{display:flex;align-items:center;justify-content:center;gap:1.65cqw;text-align:left;padding:.55cqw 1cqw;margin:0 auto 1cqw;background:#10162d;font-weight:900;font-size:1.52cqw}
+.loot img{height:4cqw;width:8.5cqw;object-fit:contain;image-rendering:pixelated}
+.loot small,.forecast small{display:block;color:#cbd8f9;font-size:1.09cqw;margin-top:.27cqw}
+.forecast{font-size:1.24cqw;background:none;margin-bottom:.75cqw}
+.forecast img{width:4.5cqw;height:4.8cqw;object-fit:contain}
+.grid{margin:1cqw 0 0}
+.rank-link{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;height:4.15cqw;padding:0 1.4cqw;background:#10152bef;color:white;border:.22cqw solid #aeb6d1;border-radius:.35cqw;text-decoration:none;font-size:1.32cqw}
+.rank-link:hover,.rank-link:focus-visible{border-color:#ffca63;color:#ffca63}
+.keys{gap:1.15cqw}
+.belt{display:flex;gap:.32cqw;align-items:center;justify-content:center;pointer-events:auto}
+#screen>.belt{position:absolute;bottom:1.04cqw;left:50%;transform:translateX(-50%)}
+.slot{position:relative;width:4.4cqw;height:3.9cqw;background:#10132ae8;border:.18cqw solid #777f9e;box-shadow:0 0 0 .15cqw #0c1024;padding:.25cqw .2cqw .85cqw}
+.slot img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.slot b{position:absolute;font:900 .98cqw monospace;bottom:.02cqw;color:white}
+.slot.equipped{border-color:#ffcd4f;box-shadow:0 0 .45cqw #ffc44682,inset 0 0 .18cqw #ffb437}
+.sunClock{position:absolute;top:1cqw;background:#201929e8;border:.17cqw solid #ffd582;color:#ffdd83;box-shadow:0 .24cqw #311e20;padding:.48cqw 1.3cqw;display:flex;align-items:center;gap:1cqw;font-size:1.48cqw}
+.sunClock b{font:900 2cqw monospace;color:white}
+.day{position:absolute;bottom:1.65cqw;width:92cqw;background:linear-gradient(#222b4cfb,#10152dfc);padding:1.16cqw 1.6cqw 1.25cqw;border:.2cqw solid #7884a4;box-shadow:0 0 0 .33cqw #090e20,0 .54cqw 0 .28cqw #090e20;pointer-events:auto}
+.day header,.day h2{display:flex;align-items:center;gap:1.1cqw}
+.day header{font-size:1.2cqw;color:#a2eacc;border-bottom:.12cqw solid #505c79;padding-bottom:.76cqw;margin-bottom:1cqw}
+.day strong,.day header b{font-size:1.55cqw}.day strong{color:#fff4da}.day header b{margin-left:auto}
+.columns{display:grid;grid-template-columns:29cqw 31.8cqw 24cqw;gap:1.45cqw}
+.day h2{font-size:1.37cqw;margin:0 0 .84cqw}
+.day small{color:#bdcbed;display:block;font-size:1.04cqw;letter-spacing:-.03cqw}
+.day .grid,.tgrid{display:grid;gap:.56cqw;margin:0 0 .8cqw}
+.tgrid{grid-template-columns:repeat(3,1fr)}
+.day .item,.tower{min-width:0;font-size:1.12cqw;letter-spacing:-.03cqw;padding:.05cqw .59cqw .16cqw;height:4.48cqw;gap:.2cqw}
+.day .item small{font-size:.92cqw}
+.day button:disabled{opacity:.62}
+.tower{flex-direction:column;gap:.43cqw;background:#234365;box-shadow:inset 0 .18cqw #537d9f,inset 0 -.3cqw #11243f}
+.tower b{color:#ffdb78;font:900 1.12cqw monospace}
+.gear{border-left:.13cqw solid #485577;padding-left:1.4cqw;display:flex;flex-direction:column;align-items:flex-start;gap:.4cqw}
+.gear h2{margin-bottom:0}.gear .slot{width:3.36cqw;height:3.18cqw}
+.gear>b{font-size:1.16cqw}.gear .gold{font-size:1.4cqw;width:100%;margin-top:auto;height:3.53cqw}
+:where(main) dialog{width:56cqw;margin:auto;background:#171e3b;border:.24cqw solid #8594b6;padding:2.1cqw;color:#fff5dc;text-align:center;box-shadow:0 0 0 .3cqw #080b1c,0 .7cqw #090c21}
+:where(main) dialog::backdrop{background:#060b21b5}
+.options{display:flex;gap:1.25cqw;margin:1.5cqw 0}
+.options button{flex-direction:column;flex:1;min-width:0;height:auto;padding:.52cqw .52cqw 1cqw;gap:.96cqw;color:#c0cce9;border-color:#525c80}
+.options button[aria-pressed=true]{background:#373548;color:#ffcf60;border-color:#ffbf3d;box-shadow:inset 0 0 0 .13cqw #181222}
+.options button[aria-pressed=true] span:before{content:'✓  '}
+.options img{width:100%;aspect-ratio:1.9;object-fit:cover;image-rendering:pixelated}
+#settings{font-size:1.75cqw}
+#tools button#settings{width:auto;padding:0 .6cqw;gap:.35cqw;font-size:1.15cqw}
+main.simple .slot{border-color:transparent;box-shadow:none;background:#00002b;border-radius:0}
+main.simple .slot img{width:87%;height:87%}
+main.simple .slot.equipped{border-color:#ff921e}
+main.simple .slot b{color:#bec7ef}
+main.simple .day,main.simple .window{background:#070b31;box-shadow:none;border-color:#6071a7}
+main.simple button:not(.gold):not(.equipped):not([aria-pressed=true]){box-shadow:none}
+.day .baseItem{background:#254b63;box-shadow:inset 0 .16cqw #41819b,inset 0 -.28cqw #123148}
+.day .baseItem small{color:#a5f4ff}
+.tower.locked:disabled{opacity:.95;background:#352e4c}
+.tower.locked b{font:800 .98cqw "Apple SD Gothic Neo",sans-serif}
+.mix{display:flex;gap:1cqw;justify-content:space-between;margin:1.4cqw 0 1.75cqw}
+.mix label{font-size:1.17cqw;flex:1;color:#fff0cf}
+.mix input{display:block;margin:.65cqw auto 0;width:95%;height:1.55cqw;accent-color:#ffb642;cursor:pointer}
+:where(main) dialog{max-height:94vh}
+</style></head><body>
+<main><canvas width="1672" height="941" aria-label="데드 나이트 좀비 디펜스"></canvas><div id="screen"></div>
+<dialog id="preferences" aria-labelledby="looks"><div class="eyebrow">DEAD NIGHT</div><h1 id="looks">외형 및 소리 설정</h1>
+<div class="options"><button data-look="pixel"><img alt=""><span>기존 픽셀</span></button><button data-look="simple"><img alt=""><span>심플</span></button></div>
+<div class="mix"><label>배경음악<input id="musicLevel" type="range" min="0" max="100"></label><label>총소리 · 효과음<input id="effectsLevel" type="range" min="0" max="100"></label><label>포탑 소리<input id="turretLevel" type="range" min="0" max="100"></label></div>
+<button class="gold" id="done">돌아가기</button></dialog>
+<div id="tools"><button id="settings" title="외형 및 소리 설정" aria-label="외형 및 소리 설정"><svg viewBox="0 0 24 24" fill="none"><path d="M3 5h18v3H3zm0 11h18v3H3z"/><path d="M6 2h5v9H6zm7 11h5v9h-5z" stroke="#151832" stroke-width="1.4"/></svg>설정</button>
+<button title="소리 켜기 / 끄기 (M)" id="audio"></button>
+<button title="전체 화면 (F)" id="full"><svg viewBox="0 0 24 24"><path d="M2 2h8v3H5v5H2zm12 0h8v8h-3V5h-5zM2 14h3v5h5v3H2zm17 0h3v8h-8v-3h5z"/></svg></button>
+<button hidden title="일시 정지 (Esc)" id="pause"><svg viewBox="0 0 24 24"><path d="M4 3h6v18H4zM14 3h6v18h-6z"/></svg></button>
+</div></main>
+<script src="../../lib/5rak.js"></script>
+<script>
+const level={"schema":"generate2dmap.map_bundle.v2","id":"night","name":"Dead Night","world":{"width":1672,"height":941,"unit":"px"},"layers":[{"kind":"image","name":"road","image":"arena.png"}],"collision":{"actorRadius":28,"rects":[[0,0,1672,250],[454,240,753,145],[506,380,646,54],[0,656,253,285],[1480,769,192,172],[1350,866,150,75],[0,0,180,285],[1490,0,182,273]]},"nav":{"cell":14},"spawns":[{"id":"hero","x":820,"y":625}],"objects":[],"portals":[],"anchors":{"left":{"point":[80,375],"approach":[80,375]},"right":{"point":[1580,389],"approach":[1580,389]},"south":{"point":[830,895],"approach":[830,895]},"door":{"point":[858,470],"approach":[858,470]}}}
+</script>
+<script src="game.js"></script>
+<script>
+plate.src='assets/map/arena.png'
+art.src='assets/pixel.png'
+sheet.src='assets/legend.png'
+dawn.src='assets/map/dawn.png'
+turretArt.src='assets/turret-reference.png'
+miniArt.src='assets/simple.png'
+fort.src='assets/fort.png'
+heads.src='assets/heads.png'
+Promise.all([miniArt.decode(),fort.decode(),heads.decode(),dawn.decode(),turretArt.decode(),plate.decode(),art.decode(),sheet.decode()]).then(boot)
+</script></body></html>

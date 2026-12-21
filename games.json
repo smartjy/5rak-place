@@ -98,6 +98,18 @@
       "addedAt": "2026-11-21"
     },
     {
+      "slug": "dead-night",
+      "title": "DEAD NIGHT · 마지막 생존기지",
+      "team": "team3",
+      "type": "html",
+      "status": "live",
+      "hidden": false,
+      "score": { "order": "high", "unit": " 웨이브" },
+      "thumb": "thumb.jpg",
+      "summary": "밤에는 몰려오는 좀비를 막고 아침에는 포탑을 세워요. 5웨이브마다 보스를 쓰러뜨리고 새 무기를 얻어요! 키보드와 마우스로 플레이해요.",
+      "addedAt": "2026-12-20"
+    },
+    {
       "slug": "_sample",
       "title": "점검용 페이지",
       "team": null,
