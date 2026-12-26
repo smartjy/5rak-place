@@ -69,7 +69,7 @@ function loadImage(name) {
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
-  img.src = window.WAN_ART?.[name] || 'art/' + name + '.webp?v=20261219';
+  img.src = window.WAN_ART?.[name] || 'art/' + name + '.webp?v=20261226';
   const ready = img
     .decode()
     .then(() => {

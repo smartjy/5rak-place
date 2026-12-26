@@ -842,7 +842,20 @@ body.choosing {
     width: min(84vw, 76dvh);
   }
 }
-@media (pointer: coarse), (max-width: 760px) {
+.touch-guide { display: none; }
+.touch { touch-action: none; -webkit-touch-callout: none; }
+.touch button.held {
+  border-color: #fff4b4;
+  box-shadow: inset 0 0 0 2px #ffe69d, 0 0 9px #ffdf8066;
+  filter: brightness(1.22);
+  transform: translateY(2px);
+}
+@media (any-pointer: coarse), (max-width: 760px) {
+  .touch-guide { display: block; }
+  .keyboard-guide { display: none; }
+  .touch { padding-bottom: env(safe-area-inset-bottom); }
+  .touch button { min-height: 50px; min-width: 56px; }
+  .status button, .emporium .item button { min-height: 40px; }
   .touch {
     display: flex;
   }
@@ -1101,9 +1114,19 @@ body.choosing {
     width: 95px;
   }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 600px),
+       (max-width: 760px) and (orientation: landscape) and (max-height: 600px) {
+  .touch {
+    position: static;
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    margin-top: 4px;
+  }
+  .touch button { min-width: 60px; min-height: 44px; }
+  .status button { min-height: 32px; }
+  .foot { margin-top: 3px; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
   main {
-    width: min(97vw, calc((100dvh - 134px) * 2.28571));
+    width: min(97vw, calc((100dvh - 138px - env(safe-area-inset-bottom)) * 2.28571));
   }
   .foot {
     justify-content: center;
