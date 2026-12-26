@@ -7,6 +7,8 @@ const W = 960,
   GROUND = 346,
   FIELD = 2240,
   BELL_INTERVAL = 32;
+const MAX_LEVEL = 50;
+const RESPAWN_SECONDS = 5;
 const heroes = [
   {
     name: '로아',
@@ -220,7 +222,9 @@ function save() {
 }
 const hero = () => heroes[profile.hero] || heroes[0],
   maxHP = () => profile.level + 2,
-  levelCost = () => 20 * profile.level;
+  levelCost = () => 100 * profile.level;
+const canLevelUp = () => profile.level < MAX_LEVEL && profile.coins >= levelCost();
+const needsPrevious = (i) => i > 0 && !profile.owned.includes(i - 1);
 const player = {
   x: 180,
   y: GROUND,
@@ -233,6 +237,7 @@ const player = {
   swing: 0,
   moving: false,
   sinking: null,
+  respawn: null,
 };
 const keys = new Set();
 let scene = 'lobby',
@@ -248,7 +253,7 @@ let scene = 'lobby',
   toastTime = 0,
   jump = false,
   savedX = 180,
-  sound = false,
+  sound = true,
   audioCtx,
   hillMonsters = [];
 const DOOR_X = 265,
@@ -272,7 +277,7 @@ function visitDoor() {
   insideDoor = inside;
 }
 function goLobby() {
-  if (modal || player.sinking || scene === 'lobby' || profile.hero < 0) return;
+  if (modal || player.respawn || scene === 'lobby' || profile.hero < 0) return;
   if (returnField) {
     profile.replays[profile.stage] = profile.defeated;
     profile.stage = returnField.stage;
@@ -295,7 +300,7 @@ function goLobby() {
   updateHUD();
 }
 function goField() {
-  if (modal || scene === 'hill' || profile.hero < 0) return;
+  if (modal || player.respawn || scene === 'hill' || profile.hero < 0) return;
   if (scene === 'gate') {
     backHill('전장으로 돌아왔어요.');
     return;
@@ -339,6 +344,50 @@ function enterStage(number) {
 $('map').onclick = openMap;
 $('toLobby').onclick = goLobby;
 $('toField').onclick = goField;
+// Keep a single player across stage changes, including on touch devices.
+const musicPlayer = new Audio();
+musicPlayer.loop = true;
+const musicVolume = 0.48;
+musicPlayer.volume = musicVolume;
+const bossVictory = new Audio('music/Boss-Victory.mp3');
+bossVictory.volume = 0.85;
+bossVictory.onplaying = () => { musicPlayer.volume = musicVolume * 0.5; };
+bossVictory.onpause = bossVictory.onended = bossVictory.onerror = () => {
+  musicPlayer.volume = musicVolume;
+};
+function playBossVictory() {
+  if (!sound || document.hidden || modal) return;
+  bossVictory.currentTime = 0;
+  bossVictory.play().catch((error) => {
+    if (error.name !== 'AbortError') console.warn('보스 처치음 재생 실패', error.name);
+  });
+}
+let musicTrack;
+function syncMusic() {
+  const track = scene === 'gate' ? 'music/07-Gatewardens.mp3'
+    : scene === 'hill' ? region().music : undefined;
+  if (!sound || modal || document.hidden || !track) {
+    bossVictory.pause();
+    musicPlayer.pause();
+    return;
+  }
+  if (musicTrack !== track) {
+    musicPlayer.src = track;
+    musicTrack = track;
+  }
+  if (!musicPlayer.paused) return;
+  musicPlayer.play().catch((error) => {
+    // A direct stage link may be opened before the first user gesture.
+    if (error.name !== 'AbortError' && error.name !== 'NotAllowedError')
+      console.warn('배경음악을 재생할 수 없어요.', error.name);
+  });
+}
+function unlockMusic() {
+  if (musicPlayer.paused && scene !== 'lobby') syncMusic();
+}
+document.addEventListener('click', unlockMusic);
+document.addEventListener('keydown', unlockMusic);
+
 function tone(f, d = 0.12, type = 'sine', delay = 0) {
   if (!sound) return;
   try {
@@ -362,7 +411,10 @@ function notify(msg, secs = 2.6) {
   $('notice').textContent = msg;
   toastTime = secs;
 }
+const heldControls = new Map();
 function clearInput() {
+  heldControls.clear();
+  for (const button of document.querySelectorAll('.touch .held')) button.classList.remove('held');
   keys.clear();
   jump = false;
 }
@@ -370,6 +422,7 @@ function openPanel(kind, html) {
   clearInput();
   resetTiming();
   modal = kind;
+  syncMusic();
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
   $('panel').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -381,6 +434,7 @@ function closePanel() {
     insideDoor = false;
   }
   modal = '';
+  syncMusic();
   $('overlay').hidden = true;
   document.body.classList.remove('choosing');
   clearInput();
@@ -443,6 +497,7 @@ function summonGuardian() {
   boss.pulse = stats.period - 0.4;
   boss.radius = stats.radius;
   boss.flash = 0;
+  resetBolt(boss);
   monsters.push(boss);
 }
 function notifyStage() {
@@ -500,7 +555,7 @@ function addWave() {
   notify('성문 전투 · ' + wave + '번째 무리');
 }
 function enterGate() {
-  if (modal || player.sinking || !invited || scene !== 'hill') return;
+  if (modal || player.respawn || !invited || scene !== 'hill') return;
   savedX = safeGround(player.x);
   hillMonsters = monsters;
   scene = 'gate';
@@ -522,9 +577,12 @@ function resetPlayer(x) {
     cool: 0,
     swing: 0,
     sinking: null,
+    respawn: null,
   });
   clearInput();
   effects = [];
+  // A suspended encounter must never resume with a shot on top of the hero.
+  for (const m of monsters) if (m.kind === 'guardian') resetBolt(m);
 }
 function backHill(msg) {
   scene = 'hill';
@@ -573,7 +631,7 @@ function shop() {
       '<div class="stock">' +
       rows +
       '<div class="row item"><span class="shop-art star" aria-hidden="true">✦</span>' +
-      '<div><b id="levelOffer"></b><small>최대 체력 +1 · 모든 공격 +1</small></div>' +
+      '<div><b id="levelOffer"></b><small id="levelInfo"></small></div>' +
       '<button id="levelBuy" data-level></button></div></div></div></div>',
   );
   updateShop();
@@ -583,15 +641,19 @@ function updateShop() {
   weapons.forEach((weapon, i) => {
     const owned = profile.owned.includes(i),
       equipped = profile.weapon === i,
+      locked = !owned && needsPrevious(i),
       button = $('weaponBuy' + i);
     button.className = equipped ? 'equipped' : '';
-    $('weaponInfo' + i).textContent = weapon.desc + ' · 공격 ' + attackPower(weapon);
+    $('weaponInfo' + i).textContent =
+      (locked ? weapons[i - 1].name + ' 먼저 구매' : weapon.desc) + ' · 공격 ' + attackPower(weapon);
     button.textContent = equipped ? '장착 중' : owned ? '장착' : weapon.cost + '닢';
-    button.disabled = equipped || (!owned && profile.coins < weapon.cost);
+    button.disabled = equipped || locked || (!owned && profile.coins < weapon.cost);
   });
-  $('levelOffer').textContent = '레벨 ' + (profile.level + 1) + ' 올리기';
-  $('levelBuy').textContent = levelCost() + '닢';
-  $('levelBuy').disabled = profile.coins < levelCost();
+  const capped = profile.level >= MAX_LEVEL;
+  $('levelOffer').textContent = capped ? '최고 레벨 달성' : '레벨 ' + (profile.level + 1) + ' 올리기';
+  $('levelInfo').textContent = capped ? '최대 체력 ' + maxHP() : '최대 체력 +1 · 레벨 ' + MAX_LEVEL + '까지';
+  $('levelBuy').textContent = capped ? '최대' : levelCost().toLocaleString('ko-KR') + '닢';
+  $('levelBuy').disabled = !canLevelUp();
 }
 $('panel').onclick = (e) => {
   const b = e.target.closest('button');
@@ -621,7 +683,7 @@ $('panel').onclick = (e) => {
     const i = +b.dataset.buy,
       w = weapons[i];
     if (!profile.owned.includes(i)) {
-      if (profile.coins < w.cost) return;
+      if (needsPrevious(i) || profile.coins < w.cost) return;
       profile.coins -= w.cost;
       profile.owned.push(i);
     }
@@ -631,7 +693,7 @@ $('panel').onclick = (e) => {
     updateShop();
     notify(hero().line);
   }
-  if (b.hasAttribute('data-level') && profile.coins >= levelCost()) {
+  if (b.hasAttribute('data-level') && canLevelUp()) {
     profile.coins -= levelCost();
     profile.level++;
     player.hp = maxHP();
@@ -644,18 +706,46 @@ $('panel').onclick = (e) => {
 $('pause').onclick = pause;
 $('join').onclick = enterGate;
 $('leave').onclick = () => {
-  if (!modal) backHill('모은 은화를 챙겨 전장으로 돌아왔어요.');
+  if (!modal && !player.respawn) backHill('모은 은화를 챙겨 전장으로 돌아왔어요.');
 };
-cv.onpointerdown = (e) => {
-  if (modal || e.button !== 0 || e.pointerType === 'touch') return;
-  e.preventDefault();
-  cv.setPointerCapture(e.pointerId);
-  press('Attack');
-};
-cv.onlostpointercapture = () => keys.delete('Attack');
-cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture;
+// Track fingers, mouse and keyboard separately. Releasing one must not stop the others.
+function holdControl(id, code) {
+  if (heldControls.get(id) === code || modal || player.respawn || !readyToPlay) return;
+  releaseControl(id);
+  heldControls.set(id, code);
+  press(code);
+  document.querySelector('[data-key="' + code + '"]')?.classList.add('held');
+}
+function releaseControl(id) {
+  const code = heldControls.get(id);
+  if (!code) return;
+  heldControls.delete(id);
+  if ([...heldControls.values()].includes(code)) return;
+  keys.delete(code);
+  document.querySelector('[data-key="' + code + '"]')?.classList.remove('held');
+}
+function bindControl(button, code) {
+  button.onpointerdown = (e) => {
+    if (e.button !== 0 || (button === cv && e.pointerType === 'touch')) return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    holdControl(e.pointerId, code);
+  };
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture =
+    (e) => releaseControl(e.pointerId);
+  button.oncontextmenu = (e) => e.preventDefault();
+  if (code === 'ArrowLeft' || code === 'ArrowRight') {
+    button.onpointermove = (e) => {
+      if (!heldControls.has(e.pointerId)) return;
+      const next = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
+      if (next === 'ArrowLeft' || next === 'ArrowRight') holdControl(e.pointerId, next);
+    };
+  }
+}
+bindControl(cv, 'Attack');
+for (const button of document.querySelectorAll('[data-key]')) bindControl(button, button.dataset.key);
 function press(code) {
-  if (modal || player.sinking || !readyToPlay) return;
+  if (modal || player.respawn || !readyToPlay) return;
   wake();
   if (code === 'Attack' && player.cool <= 0) attack();
   if (code === 'Space' && !keys.has(code)) jump = true;
@@ -671,7 +761,7 @@ onkeydown = (e) => {
   if (e.code === 'Space' && modal) return;
   if (control.has(e.code)) {
     e.preventDefault();
-    press(e.code === 'KeyJ' ? 'Attack' : e.code);
+    if (!e.repeat) holdControl(e.code, e.code === 'KeyJ' ? 'Attack' : e.code);
   }
   if (e.repeat) return;
   if (e.code === 'KeyE') {
@@ -682,26 +772,19 @@ onkeydown = (e) => {
     else pause();
   }
 };
-onkeyup = (e) => keys.delete(e.code === 'KeyJ' ? 'Attack' : e.code);
+onkeyup = (e) => releaseControl(e.code);
 onblur = clearInput;
 document.addEventListener('visibilitychange', () => {
   clearInput();
   resetTiming();
   if (document.hidden && !modal) pause();
+  syncMusic();
   if (!document.hidden) wake();
-});
-document.querySelectorAll('[data-key]').forEach((b) => {
-  b.onpointerdown = (e) => {
-    e.preventDefault();
-    b.setPointerCapture(e.pointerId);
-    press(b.dataset.key);
-  };
-  b.onlostpointercapture = () => keys.delete(b.dataset.key);
 });
 function effect(x, y, text, color) {
   effects.push({ x, y, text, color, life: 0.85 });
 }
-const attackPower = w => (w.damage + profile.level - 1) * (profile.treasure === 'attack' ? 1.5 : 1);
+const attackPower = w => w.damage * (profile.treasure === 'attack' ? 1.5 : 1);
 let openedChest = null;
 function strikeChest(w) {
   const x = profile.chests[profile.stage];
@@ -719,7 +802,7 @@ function strikeChest(w) {
   tone(1320, 0.28, 'sine', 0.22);
 }
 function attack() {
-  if (player.sinking) return;
+  if (player.respawn) return;
   const w = weapons[profile.weapon];
   player.cool = w.delay;
   player.swing = 0.2;
@@ -746,12 +829,14 @@ function attack() {
       if (scene === 'hill' && m.kind === 'guardian') {
         profile.chests[profile.stage] = safeGround(Math.max(36, Math.min(PORTAL_X - 82, m.x)), 22);
         openedChest = null;
+        playBossVictory();
+      } else {
+        tone(890, 0.14);
       }
       const n = m.silver;
       profile.coins += n;
       effect(m.x, m.y - 52, '+' + n + '닢', '#ffe176');
       save();
-      tone(890, 0.14);
       if (scene === 'hill' && !monsters.length) {
         summonGuardian();
         notify(
@@ -764,32 +849,122 @@ function attack() {
     }
   }
 }
+const BOLT_HEIGHT = 20, BOLT_WINDUP = 0.8;
+function resetBolt(boss) {
+  boss.bolt = null;
+  boss.windup = 0;
+  boss.reload = 0;
+}
+// The guardian only begins a shot outside its close-range shockwave.
+// Lock the direction during the warning. Never steer toward a jumping hero.
+function updateBolt(boss, dt) {
+  const dx = player.x - boss.x;
+  boss.reload -= dt;
+  const bolt = boss.bolt;
+  if (bolt) {
+    bolt.x += bolt.dir * 230 * dt;
+    if (Math.abs(player.x - bolt.x) <= 18 && player.y > GROUND - BOLT_HEIGHT - 9) {
+      boss.bolt = null;
+      if (player.inv <= 0) takeMonsterHit(boss);
+    } else if (Math.abs(bolt.x - bolt.origin) >= 450 || bolt.x < 0 || bolt.x > FIELD) {
+      boss.bolt = null;
+    }
+  }
+  if (boss.windup > 0) {
+    boss.windup = Math.max(0, boss.windup - dt);
+    if (!boss.windup) {
+      const x = boss.x + boss.dir * 27;
+      boss.bolt = { x, origin: x, dir: boss.dir };
+      boss.reload = region().guardian.period;
+    }
+    return true;
+  }
+  if (!boss.bolt && boss.reload <= 0 && boss.pulse >= 0.8 && !boss.flash &&
+      Math.abs(dx) > boss.radius + 25 && Math.abs(dx) < 350) {
+    boss.dir = Math.sign(dx);
+    boss.windup = BOLT_WINDUP;
+    return true;
+  }
+  return false;
+}
+
+function drawBolt(boss) {
+  if (!boss.windup && !boss.bolt) return;
+  const dir = boss.bolt?.dir ?? boss.dir;
+  const x = (boss.bolt?.x ?? boss.x + dir * 32) - cam;
+  const y = GROUND - BOLT_HEIGHT;
+  const color = region().bright;
+  g.save();
+  g.translate(x, y);
+  g.scale(dir, 1);
+  if (boss.windup) {
+    const radius = 12 + 15 * boss.windup / BOLT_WINDUP;
+    g.strokeStyle = '#fffbe4';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(0, 0, radius, 0, Math.PI * 2);
+    g.stroke();
+    g.scale(1 - 0.6 * boss.windup, 1 - 0.6 * boss.windup);
+  } else {
+    orb(0, BOLT_HEIGHT, 13, 3, '#38233555');
+    for (let i = 3; i > 0; i--) {
+      g.globalAlpha = 1 - i * 0.22;
+      orb(-i * 10, 0, 15, 10 - 2 * i, color);
+    }
+    g.globalAlpha = 1;
+  }
+  orb(0, 0, 12, 12, '#352237');
+  orb(0, 0, 10, 10, color);
+  orb(2, 0, 6, 6, '#fffdef');
+  g.restore();
+}
+
 function takeMonsterHit(monster) {
   const damage = Math.min(player.hp, monster.power);
   player.hp -= damage;
   player.inv = 1.6;
   effect(player.x, player.y - 44, '−' + damage, '#ffae89');
   tone(120, 0.15, 'triangle');
-  if (player.hp > 0) return;
-  if (scene === 'gate') {
-    backHill('전장에서 다시 출발해요. 모은 은화는 그대로예요.');
-    offerRecord();
+  if (player.hp === 0) beginRespawn(monster.kind);
+}
+function beginRespawn(cause) {
+  player.respawn = { remaining: RESPAWN_SECONDS, cause };
+  player.hp = player.inv = player.swing = player.vy = 0;
+  player.ground = player.moving = false;
+  clearInput();
+  effects = [];
+  showRespawn();
+}
+function showRespawn() {
+  const reason = player.sinking ? '모래늪에 빠졌어요!' : '쓰러졌어요!';
+  notify(reason + ' · ' + Math.ceil(player.respawn.remaining) + '초 후 부활', RESPAWN_SECONDS);
+}
+function advanceRespawn(dt) {
+  const wait = player.respawn;
+  if (player.sinking) advanceQuicksand(dt);
+  const previous = Math.ceil(wait.remaining);
+  wait.remaining -= dt;
+  if (wait.remaining > 1e-8) {
+    if (Math.ceil(wait.remaining) !== previous) showRespawn();
     return;
   }
-  resetPlayer(150);
+  if (scene === 'gate') {
+    backHill('전장에서 다시 출발해요. 모은 은화는 그대로예요.');
+  } else {
+    resetPlayer(150);
+    cam = 0;
+    if (wait.cause === 'pit') notify('다시 출발해요! 늪 앞에서 점프하세요.', 3.6);
+    else if (wait.cause === 'guardian') notify('회복했어요. 보스의 파동과 원거리 공격은 점프로 피하세요.');
+    else notify('성문지기가 하트를 채워 줬어요. 은화는 모두 챙겼어요.');
+  }
   offerRecord();
-  notify(
-    monster.kind === 'guardian'
-      ? '회복했어요. 보스의 파동은 점프로 피하세요.'
-      : '성문지기가 하트를 채워 줬어요. 은화는 모두 챙겼어요.',
-  );
 }
 function step(dt) {
   if (modal) return;
   t += dt;
   if (toastTime > 0 && (toastTime -= dt) <= 0) $('notice').textContent = '';
-  if (player.sinking) {
-    advanceQuicksand(dt);
+  if (player.respawn) {
+    advanceRespawn(dt);
     return;
   }
   const p = player,
@@ -833,7 +1008,7 @@ function step(dt) {
     return;
   }
   if (scene === 'hill') checkHazard();
-  if (p.sinking) return;
+  if (p.respawn) return;
   if (keys.has('Attack') && p.cool <= 0) attack();
   for (const m of monsters) {
     m.hit -= dt;
@@ -842,18 +1017,22 @@ function step(dt) {
       m.dir = Math.sign(p.x - m.x) || 1;
       if (Math.abs(p.x - m.x) < 2) speed = 0;
     } else if (m.kind === 'guardian') {
-      if (Math.abs(p.x - m.x) < 350) {
+      const firing = updateBolt(m, dt);
+      if (p.respawn) return;
+      if (firing) speed = 0;
+      else if (Math.abs(p.x - m.x) < 350) {
         m.dir = Math.sign(p.x - m.x) || 1;
         speed = region().guardian.speed;
       } else speed = 0;
       m.flash = Math.max(0, m.flash - dt);
-      if (Math.abs(p.x - m.x) < m.radius + 25 || m.pulse < 0.8) {
+      if (!firing && (Math.abs(p.x - m.x) < m.radius + 25 || m.pulse < 0.8)) {
         m.pulse -= dt;
         if (m.pulse < 0.8) speed = 0;
         if (m.pulse <= 0) {
           m.flash = 0.25;
           m.pulse = region().guardian.period;
           if (Math.abs(p.x - m.x) < m.radius && p.y > GROUND - 24 && p.inv <= 0) takeMonsterHit(m);
+          if (p.respawn) return;
         }
       }
     } else if (Math.abs(m.x - m.home) > m.patrol) m.dir = m.x > m.home ? -1 : 1;
@@ -875,6 +1054,7 @@ function step(dt) {
     if (m.kind === 'crow') m.y = m.base + Math.sin(t * 3 + m.phase) * 8;
     if (p.inv <= 0 && m.hit <= 0 && Math.abs(m.x - p.x) < 22 && Math.abs(m.y - p.y) < 25) {
       takeMonsterHit(m);
+      if (p.respawn) return;
       break;
     }
   }
@@ -934,6 +1114,7 @@ function draw() {
   }
   const edge = 72;
   for (const m of monsters) {
+    if (m.kind === 'guardian') drawBolt(m);
     const x = m.x - cam;
     if (x < cropX - edge || x > cropX + viewWidth + edge) continue;
     const bob = Math.abs(Math.sin(t * 8 + m.phase)) * 2;
@@ -954,6 +1135,15 @@ function draw() {
       g.textAlign = 'left';
       rect(center - 44, top + 25, 88, 5, '#4a3036');
       rect(center - 43, top + 26, (86 * m.hp) / m.max, 3, '#edab62');
+      if (m.windup) {
+        g.textAlign = 'center';
+        g.lineWidth = 3;
+        g.strokeStyle = '#302138';
+        g.fillStyle = '#fff6d4';
+        g.strokeText('원거리 공격!', center, top - 7);
+        g.fillText('원거리 공격!', center, top - 7);
+        g.textAlign = 'left';
+      }
       if (m.pulse < 0.8 || m.flash > 0) {
         rect(x - m.radius, GROUND - 4, 2 * m.radius, m.flash > 0 ? 8 : 3, area.bright);
         {
@@ -989,7 +1179,7 @@ function draw() {
   }
   g.globalAlpha = scene !== 'lobby' && player.inv > 0 && Math.sin(t * 35) > 0 ? 0.5 : 1;
   if (player.sinking) drawSinkingHero();
-  else if (profile.hero >= 0) drawOasisHero(player.x - cam);
+  else if (profile.hero >= 0 && !player.respawn) drawOasisHero(player.x - cam);
   g.globalAlpha = 1;
   g.textAlign = 'center';
   g.font = 'bold 16px system-ui';

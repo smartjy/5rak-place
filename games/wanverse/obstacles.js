@@ -72,11 +72,6 @@ function advanceQuicksand(dt) {
   const progress = Math.min(1, sink.age / 0.95);
   player.x = sink.center + (sink.from - sink.center) * (1 - progress) ** 3;
   player.y = GROUND + 64 * progress ** 1.4;
-  if (sink.age < 1.25) return;
-  resetPlayer(150);
-  cam = 0;
-  offerRecord();
-  notify('모래늪에서 쓰러졌어요. 다시 출발해요! 늪 앞에서 점프하세요.', 3.6);
 }
 function drawSinkingHero() {
   g.save();
@@ -110,11 +105,7 @@ function checkHazard() {
   const center = region().traps.find(x => Math.abs(p.x - x) < PIT_RADIUS);
   if (center == null) return;
   p.sinking = { center, from: p.x, age: 0 };
-  p.hp = p.inv = p.swing = p.vy = 0;
-  p.ground = p.moving = false;
-  clearInput();
-  effects = [];
+  beginRespawn('pit');
   tone(115, 0.35, 'triangle');
   tone(68, 0.5, 'triangle', 0.25);
-  notify('모래늪에 빠졌어요!', 1.25);
 }

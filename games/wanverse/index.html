@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#102d32" />
     <title>WanVerse · 원버스</title>
     <link rel="icon" href="art/crest.png" />
-    <link rel="stylesheet" href="style.css?v=20261219" />
+    <link rel="stylesheet" href="style.css?v=20261226" />
   </head>
   <body>
     <svg
@@ -57,8 +57,8 @@
       <header>
         <h1><img src="art/crest.png" alt="" />WanVerse</h1>
         <div class="tools">
-          <button id="sound" aria-label="소리 켜기" title="소리 켜기">
-            <svg><use href="#muted" /></svg>
+          <button id="sound" aria-label="소리 끄기" title="소리 끄기">
+            <svg><use href="#volume" /></svg>
           </button>
           <button id="pause" aria-label="일시 정지" title="일시 정지 (Esc)">
             <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4" /></svg>
@@ -120,13 +120,13 @@
           ><button id="leave" hidden>전장 복귀</button>
         </div>
         <div class="help">
-          <span><kbd>←</kbd><kbd>→</kbd> 이동</span><span><kbd>Space</kbd> 점프</span>
+          <span><kbd>←</kbd><kbd>→</kbd> / A·D 이동</span><span><kbd>Space</kbd> 점프</span>
           <span
             ><svg><use href="#pointer" /></svg> 좌클릭 / <kbd>J</kbd> 공격</span
           ><span id="shopHint" hidden><kbd>E</kbd> 무기점</span>
         </div>
       </div>
-      <div class="touch">
+      <div class="touch" role="group" aria-label="터치 조작">
         <div>
           <button data-key="ArrowLeft" aria-label="왼쪽">←</button
           ><button data-key="ArrowRight" aria-label="오른쪽">→</button>
@@ -178,11 +178,11 @@
       </div>
     </template>
     <script src="../../lib/5rak.js"></script>
-    <script src="world.js?v=20261219"></script>
-    <script src="oasis.js?v=20261219"></script>
-    <script src="obstacles.js?v=20261219"></script>
-    <script src="renderer.js?v=20261219"></script>
-    <script src="interface.js?v=20261219"></script>
-    <script src="game.js?v=20261219"></script>
+    <script src="world.js?v=20261226"></script>
+    <script src="oasis.js?v=20261226"></script>
+    <script src="obstacles.js?v=20261226"></script>
+    <script src="renderer.js?v=20261226"></script>
+    <script src="interface.js?v=20261226"></script>
+    <script src="game.js?v=20261226"></script>
   </body>
 </html>

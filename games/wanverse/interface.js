@@ -16,7 +16,7 @@ function paintStatus() {
     open: portalOpen(),
     treasure: profile.treasure,
     chest: profile.chests[profile.stage],
-    sinking: !!player.sinking,
+    respawning: !!player.respawn,
     count: monsters.length,
     invited,
     wave,
@@ -46,14 +46,15 @@ function paintStatus() {
     text('bonus', item ? item.label : '');
     $('bonus').title = item?.name || '';
   }
-  if (prev.sinking !== state.sinking) {
-    $('toLobby').disabled = $('join').disabled = state.sinking;
+  if (prev.respawning !== state.respawning) {
+    $('toLobby').disabled = $('join').disabled = $('leave').disabled = state.respawning;
   }
   if (prev.hp !== player.hp || prev.level !== profile.level) {
     $('hp').value = player.hp;
     text('hpValue', player.hp + ' / ' + maxHP());
   }
   if (changed) {
+    syncMusic();
     $('stage').className = 'oasis';
     $('toLobby').hidden = scene === 'lobby';
     $('toField').hidden = scene !== 'lobby';
@@ -151,7 +152,8 @@ function pause() {
   openPanel(
     'pause',
     '<div class="pause-body"><img alt="" src="art/crest.png"><h2>잠시 쉬어 가요</h2>' +
-      '<p>좌우로 이동하며 발판 위로 점프하세요. 공격을 길게 누르면 연속으로 공격합니다.</p>' +
+      '<p class="keyboard-guide">← → 또는 A · D로 이동하고 Space로 점프하세요. J 또는 마우스 왼쪽 버튼을 길게 누르면 연속 공격해요.</p>' +
+      '<p class="touch-guide">왼손으로 방향을 누른 채 오른손으로 점프하거나 공격하세요. 화살표 사이를 밀면 방향이 바뀌고, 공격을 길게 누르면 연속으로 베요.</p>' +
       '<p>몬스터 24마리와 보스를 처치하고 보물상자를 베세요. 이동 속도 +25%, 점프력 +20%, 공격력 1.5배 중 하나를 얻어요. 새 효과가 이전 효과를 대신해요.</p>' +
       '<p>모든 전장에 모래늪이 있어요. 빠지면 즉사하니 점프로 건너세요. 보스를 처치하면 오른쪽 끝에 포탈이 열려요.</p>' +
       (window.FiveRak && !desertPreview
@@ -164,6 +166,7 @@ function pause() {
 document.getElementById('entrance').onclick = () => shop();
 document.getElementById('sound').onclick = () => {
   sound = !sound;
+  syncMusic();
   $('sound')
     .querySelector('use')
     .setAttribute('href', sound ? '#volume' : '#muted');
@@ -266,6 +269,7 @@ async function offerRecord(manual = false) {
     return;
   const previous = modal;
   modal = 'record';
+  syncMusic();
   clearInput();
   resetTiming();
   lastOffered = profile.cleared;
@@ -276,6 +280,7 @@ async function offerRecord(manual = false) {
     notify('기록 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
   } finally {
     modal = previous;
+    syncMusic();
     resetTiming();
     wake();
   }

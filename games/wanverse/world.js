@@ -4,6 +4,7 @@
 const desertStages = [
   {
     name: '청금석 오아시스',
+    music: 'music/02-Oasis-Ruins.mp3',
     image: 'oasis-panorama',
     sheet: 'oasis-bestiary',
     ground: '호박빛 모래전갈',
@@ -43,6 +44,7 @@ const desertStages = [
   },
   {
     name: '붉은바람 협곡',
+    music: 'music/03-Sunlit-Sands.mp3',
     image: 'canyon',
     sheet: 'canyon-beasts',
     ground: '바위뿔 도마뱀',
@@ -82,6 +84,7 @@ const desertStages = [
   },
   {
     name: '노을빛 왕릉',
+    music: 'music/05-Crystal-Pool.mp3',
     image: 'ruins',
     sheet: 'ruins-beasts',
     ground: '황금갈기 자칼',
@@ -121,6 +124,7 @@ const desertStages = [
   },
   {
     name: '초승달 신전',
+    music: 'music/06-Sky-Ride.mp3',
     image: 'temple',
     sheet: 'temple-beasts',
     ground: '달무늬 코브라',
