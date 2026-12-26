@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#102d32" />
     <title>WanVerse · 원버스</title>
     <link rel="icon" href="art/crest.png" />
-    <link rel="stylesheet" href="style.css?v=20261226" />
+    <link rel="stylesheet" href="style.css?v=20261226-2" />
   </head>
   <body>
     <svg
@@ -127,9 +127,9 @@
         </div>
       </div>
       <div class="touch" role="group" aria-label="터치 조작">
-        <div>
-          <button data-key="ArrowLeft" aria-label="왼쪽">←</button
-          ><button data-key="ArrowRight" aria-label="오른쪽">→</button>
+        <div id="stick" role="slider" tabindex="0" aria-label="좌우 이동 조이스틱"
+          aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" aria-valuetext="정지">
+          <span aria-hidden="true"></span>
         </div>
         <div>
           <button data-key="Space">점프</button><button data-key="Attack" class="gold">공격</button>
@@ -182,7 +182,7 @@
     <script src="oasis.js?v=20261226"></script>
     <script src="obstacles.js?v=20261226"></script>
     <script src="renderer.js?v=20261226"></script>
-    <script src="interface.js?v=20261226"></script>
-    <script src="game.js?v=20261226"></script>
+    <script src="interface.js?v=20261226-2"></script>
+    <script src="game.js?v=20261226-2"></script>
   </body>
 </html>

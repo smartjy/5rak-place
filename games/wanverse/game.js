@@ -412,7 +412,10 @@ function notify(msg, secs = 2.6) {
   toastTime = secs;
 }
 const heldControls = new Map();
+const stick = $('stick');
+let stickPointer = null;
 function clearInput() {
+  resetStick();
   heldControls.clear();
   for (const button of document.querySelectorAll('.touch .held')) button.classList.remove('held');
   keys.clear();
@@ -734,14 +737,44 @@ function bindControl(button, code) {
   button.onpointerup = button.onpointercancel = button.onlostpointercapture =
     (e) => releaseControl(e.pointerId);
   button.oncontextmenu = (e) => e.preventDefault();
-  if (code === 'ArrowLeft' || code === 'ArrowRight') {
-    button.onpointermove = (e) => {
-      if (!heldControls.has(e.pointerId)) return;
-      const next = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
-      if (next === 'ArrowLeft' || next === 'ArrowRight') holdControl(e.pointerId, next);
-    };
-  }
 }
+// Only the horizontal axis changes movement. Keep the same running speed as the keyboard.
+function positionStick(offset, direction) {
+  stick.style.setProperty('--offset', offset + 'px');
+  stick.setAttribute('aria-valuenow', direction);
+  stick.setAttribute('aria-valuetext', ['왼쪽', '정지', '오른쪽'][direction + 1]);
+}
+function resetStick() {
+  if (stickPointer === null) return;
+  releaseControl(stickPointer);
+  stickPointer = null;
+  stick.classList.remove('grabbed');
+  positionStick(0, 0);
+}
+function steer(e) {
+  if (e.pointerId !== stickPointer) return;
+  const box = stick.getBoundingClientRect();
+  const limit = (box.width - box.height) / 2;
+  const offset = Math.max(-limit, Math.min(limit, e.clientX - box.left - box.width / 2));
+  const direction = Math.abs(offset) < 9 ? 0 : Math.sign(offset);
+  positionStick(offset, direction);
+  if (!direction) releaseControl(stickPointer);
+  else holdControl(stickPointer, direction < 0 ? 'ArrowLeft' : 'ArrowRight');
+}
+stick.onpointerdown = (e) => {
+  if (e.button !== 0 || stickPointer !== null || modal || player.respawn || !readyToPlay) return;
+  e.preventDefault();
+  stick.setPointerCapture(e.pointerId);
+  stickPointer = e.pointerId;
+  stick.classList.add('grabbed');
+  steer(e);
+};
+stick.onpointermove = steer;
+stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = (e) => {
+  if (e.pointerId === stickPointer) resetStick();
+};
+stick.oncontextmenu = (e) => e.preventDefault();
+window.addEventListener('resize', resetStick);
 bindControl(cv, 'Attack');
 for (const button of document.querySelectorAll('[data-key]')) bindControl(button, button.dataset.key);
 function press(code) {
