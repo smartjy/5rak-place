@@ -173,6 +173,22 @@ document.getElementById('sound').onclick = () => {
   $('sound').ariaLabel = $('sound').title = sound ? '소리 끄기' : '소리 켜기';
   tone(550);
 };
+// Keep one set of controls and listeners when the phone rotates.
+const touchLayout = matchMedia('(any-pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)');
+const portraitLayout = matchMedia('(orientation: portrait)');
+function arrangeControls() {
+  const mobile = touchLayout.matches;
+  const portrait = mobile && portraitLayout.matches;
+  document.querySelector('main').classList.toggle('handheld', mobile);
+  if (mobile) document.querySelector('.foot').append($('travel'));
+  else $('stage').insertBefore($('travel'), $('loading'));
+  if (portrait) $('travel').prepend($('entrance'));
+  else $('world').append($('entrance'));
+}
+touchLayout.addEventListener('change', arrangeControls);
+portraitLayout.addEventListener('change', arrangeControls);
+document.addEventListener('DOMContentLoaded', arrangeControls, { once: true });
+
 const fullscreenButton = document.getElementById('fullscreen');
 fullscreenButton.hidden = !document.fullscreenEnabled;
 fullscreenButton.onclick = async () => {
