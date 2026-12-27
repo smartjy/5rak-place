@@ -904,7 +904,7 @@ body.choosing {
   filter: brightness(1.22);
   transform: translateY(2px);
 }
-@media (any-pointer: coarse), (max-width: 760px) {
+@media (any-pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
   .touch-guide { display: block; }
   .keyboard-guide { display: none; }
   .touch { padding-bottom: env(safe-area-inset-bottom); }
@@ -1108,30 +1108,6 @@ body.choosing {
   .status button {
     min-height: 28px;
   }
-  .touch {
-    position: fixed;
-    bottom: 6px;
-    left: 0;
-    right: 0;
-    pointer-events: none;
-    padding: 0 12px;
-    margin: 0;
-  }
-  .touch button {
-    pointer-events: auto;
-    opacity: 0.95;
-    min-width: 46px;
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-  .touch div {
-    gap: 5px;
-  }
-  .touch button:active {
-    opacity: 1;
-  }
-
   .title-art {
     margin-top: 2.8dvh;
     width: 69dvh;
@@ -1168,84 +1144,12 @@ body.choosing {
     width: 95px;
   }
 }
-@media (any-pointer: coarse) and (orientation: landscape) and (min-height: 601px),
-       (max-width: 760px) and (orientation: landscape) and (min-height: 601px) {
-  main {
-    max-width: calc((100dvh - 222px - env(safe-area-inset-bottom)) * 2.28571);
-  }
-}
-@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 600px),
-       (max-width: 760px) and (orientation: landscape) and (max-height: 600px) {
-  #stick { --size: 44px; width: 136px; }
-  .touch {
-    position: static;
-    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
-    margin-top: 4px;
-  }
-  .touch button { min-width: 60px; min-height: 44px; }
-  .status button { min-height: 32px; }
-  .foot { margin-top: 3px; }
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  main {
-    width: min(97vw, calc((100dvh - 138px - env(safe-area-inset-bottom)) * 2.28571));
-  }
-  .foot {
-    justify-content: center;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .figure .oasis-portrait {
     transition: none;
   }
 }
 
-@media (orientation: portrait) and (max-width: 760px) {
-  #stage {
-    aspect-ratio: 1.2;
-  }
-  #world {
-    aspect-ratio: 16/7;
-    width: auto;
-  }
-  #hud,
-  .place,
-  #notice,
-  #travel,
-  #entrance {
-    font-size: clamp(10px, 2.9cqw, 14px);
-  }
-  #travel {
-    bottom: 3%;
-  }
-  #travel button {
-    min-height: 2.7em;
-    gap: 0.4em;
-  }
-  #notice {
-    top: 22%;
-    max-width: 85%;
-  }
-  #entrance {
-    min-height: 2.4em;
-  }
-  .touch button {
-    min-width: clamp(55px, 16vw, 84px);
-    min-height: clamp(54px, 14vw, 70px);
-    font-size: 18px;
-  }
-  .touch div {
-    gap: 6px;
-  }
-  .touch {
-    margin-top: 18px;
-  }
-  .foot {
-    margin-top: 16px;
-  }
-  .foot .status {
-    font-size: clamp(12px, 3.1vw, 15px);
-  }
-}
 @media (max-width: 370px) {
   h1 img {
     display: none;
@@ -1451,6 +1355,221 @@ body.choosing {
     padding: 5px;
     font-size: 11px;
   }
+}
+
+/* The world keeps its 960:420 proportions. Only the camera's visible width changes. */
+main.handheld {
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --available: calc(100dvh - var(--top) - var(--bottom));
+  margin: 0 auto;
+  max-width: none;
+  min-width: 0;
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  padding: var(--top) 0 var(--bottom);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.handheld #stage {
+  flex: none;
+  aspect-ratio: auto;
+  align-self: center;
+  border-radius: 0;
+  box-shadow: 0 1px #dab777, 0 -1px #dab777;
+}
+.handheld #world { width: auto; aspect-ratio: 16/7; }
+.handheld #hud, .handheld .place, .handheld #notice, .handheld #entrance {
+  font-size: clamp(12px, 1.7cqw, 16px);
+}
+.handheld #hud { left: 9px; top: 10px; }
+.handheld .place {
+  top: 10px;
+  right: 9px;
+  line-height: 1.35;
+  text-align: center;
+  word-break: keep-all;
+  padding: .52em .72em;
+}
+.handheld #notice {
+  top: max(76px, 18%);
+  max-width: 88%;
+  line-height: 1.35;
+  word-break: keep-all;
+  font-size: clamp(13px, 1.9cqw, 17px);
+}
+.handheld #travel, .handheld #travel #entrance {
+  position: static;
+  transform: none;
+  font-size: 14px;
+  pointer-events: auto;
+}
+.handheld #travel #entrance:after { display: none; }
+.handheld #travel button, .handheld .status button {
+  padding: 0 .9em;
+  min-height: 40px;
+  font-size: 14px;
+  gap: 4px;
+  border-radius: 10px;
+}
+.handheld .foot, .handheld .touch {
+  flex: none;
+  margin: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.handheld .status { gap: 6px; justify-content: center; text-align: center; }
+.handheld .status strong { word-break: keep-all; }
+.handheld .touch { justify-content: space-between; }
+.handheld .touch button { font-size: 17px; border-radius: 15px; }
+.handheld .touch div { gap: 8px; }
+.handheld .tools button { min-height: 38px; width: 38px; }
+@media (orientation: portrait) {
+  .handheld header { margin: 0 12px 10px; }
+  .handheld #stage {
+    width: 100%;
+    height: min(126vw, calc(var(--available) - 244px));
+  }
+  .handheld #hud { padding: .45em .72em; border-radius: .8em; }
+  .handheld #face, .handheld .place svg { display: none; }
+  .handheld .profile { min-width: 9em; }
+  .handheld .place { max-width: calc(100% - 168px); }
+  .handheld .foot {
+    flex-direction: column;
+    gap: 9px;
+    min-height: 80px;
+    margin: 10px 0;
+  }
+  .handheld #travel { gap: 7px; }
+  .handheld .status { font-size: 13px; }
+  .handheld .status button { min-height: 36px; }
+  .handheld .status:has(button:not([hidden])) svg { display: none; }
+  .handheld .touch {
+    padding: 0 clamp(12px, 4vw, 32px);
+    margin-bottom: 8px;
+  }
+  .handheld .touch button {
+    min-width: clamp(60px, 18vw, 90px);
+    min-height: clamp(60px, 17vw, 78px);
+  }
+  .handheld #stick { --size: clamp(60px, 17vw, 78px); width: clamp(124px, 40vw, 186px); }
+}
+@media (orientation: portrait) and (max-width: 370px) {
+  .handheld #travel button, .handheld .status button { padding: 0 8px; font-size: 13px; }
+  .handheld #travel svg { display: none; }
+  .handheld .status { gap: 4px; font-size: 12px; }
+  .handheld .place, .handheld #hud { font-size: 11px; }
+  .handheld .place { max-width: calc(100% - 139px); }
+  .handheld .touch button { padding: 0 8px; }
+}
+@media (orientation: landscape) {
+  main.handheld {
+    --pad: clamp(6px, 2dvh, 12px);
+    --size: clamp(46px, 14dvh, 70px);
+    --deck: calc(var(--size) + var(--pad) * 2);
+    --play: min(var(--available), calc((var(--available) - var(--deck)) / .865), 71vw);
+    --gutter: max(12px, 2vw);
+    --stick-width: clamp(124px, 18vw, 176px);
+    --action-width: clamp(56px, 8.5vw, 84px);
+    --side: max(calc(var(--stick-width) + 8px), calc(var(--action-width) * 2 + 16px));
+    justify-content: flex-start;
+  }
+  .handheld #stage {
+    width: min(100%, calc(var(--play) * 2.28571));
+    height: var(--play);
+    box-shadow: none;
+  }
+  .handheld h1 { display: none; }
+  .handheld header {
+    position: absolute;
+    z-index: 2;
+    right: calc(var(--right) + var(--gutter));
+    top: calc(var(--top) + 8px);
+    margin: 0;
+  }
+  .handheld .tools { gap: 5px; }
+  .handheld .tools button { background: #103237e8; }
+  .handheld #hud {
+    left: calc(var(--left) + var(--gutter));
+    top: 8px;
+    padding: .35em .75em;
+    border-radius: 12px;
+  }
+  .handheld #face { display: none; }
+  .handheld .profile { min-width: 9em; }
+  .handheld .place {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 355px - var(--left) - var(--right));
+    top: 8px;
+  }
+  .handheld #notice { top: max(64px, 9cqw); max-width: 75%; }
+  .handheld #entrance { min-height: 36px; }
+  .handheld .touch, .handheld .foot {
+    position: absolute;
+    bottom: var(--bottom);
+    height: var(--deck);
+    left: calc(var(--left) + var(--gutter));
+    right: calc(var(--right) + var(--gutter));
+    z-index: 1;
+    padding: 0;
+  }
+  .handheld .touch { pointer-events: none; }
+  .handheld .touch button {
+    pointer-events: auto;
+    width: var(--action-width);
+    min-height: var(--size);
+    padding: 0;
+    font-size: clamp(15px, 2.1vw, 18px);
+  }
+  .handheld #stick { --size: clamp(46px, 14dvh, 70px); width: var(--stick-width); }
+  .handheld::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--bottom) + var(--deck));
+    background: linear-gradient(#123638ee, #0b262c);
+    border-top: 1px solid #dbba78;
+    z-index: 1;
+  }
+  .handheld .foot { margin-inline: var(--side); gap: 8px; }
+  .handheld .status { font-size: clamp(12px, 1.6vw, 15px); }
+  .handheld .foot:has(#map:not([hidden])) .status,
+  .handheld .status:has(button:not([hidden])) :is(svg, strong) { display: none; }
+  .handheld #travel button, .handheld .status button { min-height: 42px; }
+}
+@media (orientation: landscape) and (max-width: 680px) {
+  .handheld .place svg, .handheld #travel svg, .handheld .status svg { display: none; }
+
+  .handheld .place { max-width: calc(100% - 285px - var(--left) - var(--right)); }
+  .handheld .tools button { width: 34px; min-height: 36px; }
+  .handheld #travel button, .handheld .status button { padding: 0 9px; font-size: 13px; }
+}
+
+@media (orientation: landscape) and (max-width: 540px) {
+  main.handheld { --stick-width: 104px; --action-width: 48px; --gutter: 5px; }
+  .handheld #travel button, .handheld .status button { font-size: 12px; padding: 0 6px; }
+  .handheld .status strong { font-size: 11px; }
+  .handheld .touch button { min-width: 48px; }
+  .handheld #stick { width: var(--stick-width); }
+}
+@media (orientation: portrait) and (max-height: 610px) {
+  .handheld header { margin-bottom: 6px; }
+  .handheld #stage { height: min(126vw, calc(var(--available) - 210px)); }
+  .handheld .foot { min-height: 66px; gap: 5px; margin: 6px 0; }
+  .handheld .status:has(#join:not([hidden])) strong { display: none; }
+  .handheld .touch { margin-bottom: 0; }
+  .handheld .touch button { min-height: 60px; }
+  .handheld #stick { --size: 60px; }
+  .handheld .status button, .handheld #travel button { min-height: 34px; }
 }
 
 .rank-link {

@@ -203,8 +203,9 @@ function beginPaint() {
   // The atlas was already resampled once at high quality.
   g.imageSmoothingQuality = 'low';
   positionPanorama();
-  // Phones in portrait show a closer view without changing world coordinates.
-  const nextX = Math.max(0, Math.min(W - viewWidth, player.x - cam - viewWidth * 0.5));
+  // Frame more of the path ahead on narrow screens without changing physics.
+  const anchor = scene === 'hill' && viewWidth < 460 ? 0.4 : 0.5;
+  const nextX = Math.max(0, Math.min(W - viewWidth, player.x - cam - viewWidth * anchor));
   if (cropX !== nextX) {
     cropX = nextX;
     $('world').style.transform = cropX ? 'translate3d(' + (-cropX / W) * 100 + '%,0,0)' : '';
