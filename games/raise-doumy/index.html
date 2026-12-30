@@ -253,7 +253,8 @@ body.tour #backFromTour{display:block}
   <ol id="records"></ol>
   <form method="dialog"><button>닫기</button></form>
 </dialog>
-<script src="../../lib/5rak.js"></script>
+<script src="../../lib/5rak.js?v=20261230"></script>
+<script src="../../lib/play.js?v=20261230"></script>
 <script src="../../lib/three-r128/three.min.js"></script>
 <script>
 'use strict';
@@ -472,7 +473,7 @@ function renderPet(){
     $('score').hidden=false;
     $('score').textContent='인성 '+state.initial+' → '+state.value+' / 100';
     button('오락실에 기록 남기기',()=>FiveRak.submitScore(state.value),'');
-    button('오락실 랭킹 보기',()=>location.href='../../rank.html?game=raise-doumy');
+    button('오락실 랭킹 보기',()=>location.href='../../rank.html?game=raise-doumy'+(FiveRak.test?'&test':FiveRak.lesson?'&class':''));
     button('성장 일지',()=>openLog('journal'),'');
     button('성장 앨범',()=>openLog('album'));
     return;
@@ -561,6 +562,7 @@ function showHouse(){
 $('tourBtn').onclick=showHouse;
 $('backFromTour').onclick=()=>{leaveRoom();$('tourBtn').focus({preventScroll:true});};
 function leaveRoom(){
+  window.FiveRak?.play?.exit();
   document.body.classList.remove('tour');
   resetInput();game=null;room.hidden=true;document.body.classList.remove('inside');
   if(picker.open)picker.close();
@@ -572,11 +574,14 @@ function startRoom(d){
   }
   document.body.classList.add('inside');room.hidden=false;
   if(!game||game.pet!==petId||game.date!==seenDate){
+    window.FiveRak?.play?.exit();
+    if(!d.full) window.FiveRak?.play?.start(state.elapsed+1);
     game={pet:petId,date:seenDate,player:{x:-1.42,z:3.48},baby:{x:0,z:0,y:.76},stride:0,
       yaw:0,pitch:-.23,door:0,first:false,hold:0,carrying:false,latch:false,notice:0,walking:false};
     viewBtn.textContent='V · 3인칭';
     resetInput();
   }
+  if(d.full) window.FiveRak?.play?.exit(); // 다른 탭에서 완료하면 이 방에서 다시 세지 않아요.
   $('roomName').textContent=selected().nick+'의 방 · '+(state.elapsed+1)+'일차';
   $('total').textContent=d.full?'오늘 완료 ✓':'오늘 '+d.count+' / '+d.need;
   choose(nextRequest(d)??-1);
@@ -626,6 +631,7 @@ function doCare(){
   const [where,item]=plans[active];
   game.latch=true;game.hold=0;
   if(game.pickup){
+    window.FiveRak?.play?.action('pickup');
     game.pickup=false;game.carrying=true;
     game.destination=item?'baby':where;
     tune([523,784]);return;
@@ -640,6 +646,8 @@ function doCare(){
     if(v.first===null&&state.current.tasks.includes(id))v.first=id;
     if(!save()){notifyRoom('저장 공간을 확인해 주세요.');return;}
   }
+  window.FiveRak?.play?.action('care');
+  if(!state.current.count && v.first===id && id===state.current.wish) window.FiveRak?.play?.action('wish');
   const wasFull=state.current.full;
   if(where&&!item&&id!==2){
     const {x,z,y}=spots[where];game.baby={x,z,y,place:where};
@@ -649,6 +657,7 @@ function doCare(){
   state=evaluatePet(p,seenDate);
   const d=state.current;
   $('total').textContent=d.full?'오늘 완료 ✓':'오늘 '+d.count+' / '+d.need;
+  if(!wasFull&&d.full) window.FiveRak?.play?.pass(true);
   notifyRoom(!wasFull&&d.full?'오늘 돌봄 완료! 고마워 ♥':activities[id].reply);
   tune(game.sleeping?[659,587,523]:[659,784,1046]);
   choose(nextRequest(d)??-1);
@@ -857,9 +866,11 @@ function openLog(mode){
       records.append(li);
     });
   }
+  window.FiveRak?.play?.pause(true);
   if(!log.open)log.showModal();
   log.scrollTop=0;
 }
+log.addEventListener('close',()=>window.FiveRak?.play?.pause(false));
 $('journal').onclick=()=>openLog('journal');
 $('album').onclick=()=>openLog('album');
 function refreshDate(){

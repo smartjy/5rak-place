@@ -285,6 +285,7 @@ async function offerRecord(manual = false) {
     return;
   const previous = modal;
   modal = 'record';
+  window.FiveRak?.play?.pause(true);
   syncMusic();
   clearInput();
   resetTiming();
@@ -296,6 +297,7 @@ async function offerRecord(manual = false) {
     notify('기록 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.');
   } finally {
     modal = previous;
+    window.FiveRak?.play?.pause(!!previous || !readyToPlay);
     syncMusic();
     resetTiming();
     wake();

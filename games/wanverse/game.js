@@ -278,6 +278,7 @@ function visitDoor() {
 }
 function goLobby() {
   if (modal || player.respawn || scene === 'lobby' || profile.hero < 0) return;
+  window.FiveRak?.play?.exit();
   if (returnField) {
     profile.replays[profile.stage] = profile.defeated;
     profile.stage = returnField.stage;
@@ -306,6 +307,7 @@ function goField() {
     return;
   }
   scene = 'hill';
+  window.FiveRak?.play?.start(profile.stage);
   monsters = hillMonsters;
   hillMonsters = [];
   resetPlayer(savedX);
@@ -425,6 +427,7 @@ function openPanel(kind, html) {
   clearInput();
   resetTiming();
   modal = kind;
+  window.FiveRak?.play?.pause(true);
   syncMusic();
   $('panel').innerHTML = html;
   $('overlay').hidden = false;
@@ -437,6 +440,7 @@ function closePanel() {
     insideDoor = false;
   }
   modal = '';
+  window.FiveRak?.play?.pause(!readyToPlay);
   syncMusic();
   $('overlay').hidden = true;
   document.body.classList.remove('choosing');
@@ -515,6 +519,7 @@ function insidePortal(x, y) {
 function enterPortal() {
   if (modal || !portalOpen() || !insidePortal(player.x, player.y) || profile.hero < 0) return;
   const cleared = profile.stage;
+  window.FiveRak?.play?.pass(!!returnField || cleared === lastStage);
   delete profile.chests[cleared];
   openedChest = null;
   tone(620, 0.16);
@@ -542,6 +547,7 @@ function enterPortal() {
     return;
   }
   profile.stage++;
+  window.FiveRak?.play?.start(profile.stage);
   save();
   resetPlayer(180);
   cam = 0;
@@ -562,6 +568,7 @@ function enterGate() {
   savedX = safeGround(player.x);
   hillMonsters = monsters;
   scene = 'gate';
+  window.FiveRak?.play?.action('gate');
   wave = 0;
   invited = false;
   cam = 0;
@@ -826,6 +833,7 @@ function strikeChest(w) {
   if (dx < (profile.weapon === 3 || w.style === 'axe' ? -w.reach : -19) || dx > w.reach + 15) return;
   const item = treasures[Math.floor(Math.random() * treasures.length)];
   delete profile.chests[profile.stage];
+  window.FiveRak?.play?.action('chest');
   profile.treasure = item.key;
   openedChest = { x, time: t, stage: profile.stage };
   save();
@@ -860,6 +868,7 @@ function attack() {
       monsters.splice(monsters.indexOf(m), 1);
       if (scene === 'hill') profile.defeated.push(m.home);
       if (scene === 'hill' && m.kind === 'guardian') {
+        window.FiveRak?.play?.action('boss');
         profile.chests[profile.stage] = safeGround(Math.max(36, Math.min(PORTAL_X - 82, m.x)), 22);
         openedChest = null;
         playBossVictory();
@@ -961,6 +970,7 @@ function takeMonsterHit(monster) {
   if (player.hp === 0) beginRespawn(monster.kind);
 }
 function beginRespawn(cause) {
+  window.FiveRak?.play?.fail(scene === 'gate' ? 'gate' : cause === 'pit' || cause === 'guardian' ? cause : 'enemy');
   player.respawn = { remaining: RESPAWN_SECONDS, cause };
   player.hp = player.inv = player.swing = player.vy = 0;
   player.ground = player.moving = false;
@@ -990,6 +1000,7 @@ function advanceRespawn(dt) {
     else if (wait.cause === 'guardian') notify('회복했어요. 보스의 파동과 원거리 공격은 점프로 피하세요.');
     else notify('성문지기가 하트를 채워 줬어요. 은화는 모두 챙겼어요.');
   }
+  window.FiveRak?.play?.start(profile.stage, true);
   offerRecord();
 }
 function step(dt) {

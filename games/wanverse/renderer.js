@@ -117,6 +117,7 @@ function syncScene() {
   if (key === activeKey) return;
   activeKey = key;
   readyToPlay = false;
+  window.FiveRak?.play?.pause(true);
   clearTimeout(loadingTimer);
   $('loading').hidden = true;
   const area = region();
@@ -138,6 +139,7 @@ function syncScene() {
     $('loading').hidden = true;
     setPanorama(bg[theme]);
     readyToPlay = true;
+    window.FiveRak?.play?.pause(!!modal);
     resetTiming();
     wake();
     if (scene === 'lobby' && profile.hero >= 0) warm(fieldAssets());

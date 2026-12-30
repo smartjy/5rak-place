@@ -210,7 +210,7 @@ function interactDay(){
   items.splice(items.indexOf(item),1)
   if(!item.food){scrap++;tellDay('고철 +1  ·  기지에 가져가세요')}
   else if(p.hp<100)eatOne()
-  else{foodBag++;tellDay('음식 +1  ·  기지에 가져가세요')}
+  else{window.FiveRak?.play?.action('food');foodBag++;tellDay('음식 +1  ·  기지에 가져가세요')}
  }
  tone(520,935,.16,.035,'triangle');updateDayText()
 }
@@ -266,6 +266,7 @@ function fixBase(dt){
  if(repairTime<repairCostTime)return
  repairTime=0;repairLatch=true
  if(scrap)scrap--;else stock.scrap--
+ window.FiveRak?.play?.action('repair')
  const gain=Math.min(repairGain,base.max-base.hp)
  base.hp+=gain;tellDay('기지 체력 +'+gain+'  ·  고철 −1')
  tone(490,780,.13,.045,'triangle',.03)
@@ -661,6 +662,7 @@ function towerStats(l){
 function build(i){
  const t=turrets[i]
  if(mode!=='shop'||!t||t.lvl>=turretLimit()||money<buildCost[t.lvl])return
+ window.FiveRak?.play?.action('tower')
  money-=buildCost[t.lvl++];t.cd=0
  tone(405,750,.16);tone(880,1190,.19,.025,'triangle',.08)
  change('shop')
@@ -714,13 +716,13 @@ function setupLooks(){
  }
  $('#settings').onclick=()=>{
  if(settingsOpen)return
- freezeAt=performance.now();settingsOpen=true;shooting=false;keys.clear();stopFix();clearStick()
+ window.FiveRak?.play?.pause(true);freezeAt=performance.now();settingsOpen=true;shooting=false;keys.clear();stopFix();clearStick()
  dlg.showModal();dlg.querySelector('[data-difficulty][aria-pressed=true]').focus({preventScroll:true})
  }
  $('#done').onclick=()=>dlg.close()
  dlg.onclose=()=>{
  if(mode==='shop')morningEnd+=performance.now()-freezeAt
- settingsOpen=false;$('#settings').blur()
+ window.FiveRak?.play?.pause(mode==='pause'||mode==='clear');settingsOpen=false;$('#settings').blur()
  }
 }
 function flatBase(){
@@ -1095,6 +1097,12 @@ function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();el
 const controls='<div class="keys"><span><kbd>WASD</kbd> 이동</span><span><kbd>마우스</kbd> 조준 · 꾹 눌러 사격</span><span><kbd>Q</kbd> 총 교체</span><span><kbd>R</kbd> 장전</span><span><kbd>SPACE</kbd> 구르기</span><span><kbd>ESC</kbd> 일시 정지</span></div>'
 function btn(id,text,style='gold'){return '<button data-action="'+id+'" class="'+style+'">'+text+'</button>'}
 function change(s){
+ if(!practice){
+  if(s==='start') window.FiveRak?.play?.exit()
+  if(s==='lose') window.FiveRak?.play?.fail(p.hp<=0?'player':'base')
+  if(s==='clear') window.FiveRak?.play?.pass()
+  if(s==='play'||s==='shop'||s==='pause') window.FiveRak?.play?.pause(s==='pause'||settingsOpen)
+ }
  mode=s;syncScore();fireId=null;clearStick()
  $('#stick').hidden=!(s==='play'||(s==='shop'&&!panel))
  keys.clear();shooting=false;canvas.style.cursor=s==='play'?'none':'default'
@@ -1178,6 +1186,7 @@ function intro(){reset();p.x=757;p.y=628
 }
 function say(msg,t=2){notice=msg;noticeTime=t}
 function begin(){
+ if(!practice) window.FiveRak?.play?.start(night)
  panel='';selected=[]
  reserve=[];for(let t of turrets){t.cd=.1+t.slot*.035;t.flash=0}
  waveKills=0;queue=[];enemies=[];particles=[];traces=[];acid=[];floats=[];elapsed=0;shake=flash=baseFlash=0
@@ -1323,6 +1332,7 @@ function reload(){if(!p.reload&&p.ammo<gun().mag){p.reload=gun().reload;tone(180
 function movement(){if(stick.x||stick.y)return [stick.x,stick.y];let dx=+keys.has('KeyD')-keys.has('KeyA'),dy=+keys.has('KeyS')-keys.has('KeyW'),len=Math.hypot(dx,dy)||1;return [dx/len,dy/len]}
 function roll(){
  if(p.cool>0)return
+ window.FiveRak?.play?.action('roll')
  let [x,y]=movement();p.dx=x||y?x:Math.cos(p.angle);p.dy=x||y?y:Math.sin(p.angle);p.roll=.29;p.cool=1.85;p.inv=.38;tone(370,48,.22,.04,'triangle')
 }
 function bind(){

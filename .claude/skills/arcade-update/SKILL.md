@@ -44,7 +44,8 @@ argument-hint: "<팀 폴더 이름: wanted|doumy|bsil> <수업 날짜 YYYY-MM-DD
 지금 `games/<slug>/index.html`(오락실 판)과 새 판을 비교해, 오락실 판에만 있던 연동을 새 판에 옮긴다. 이전 PR(`git log -- games/<slug>`)에서 무엇을 붙였는지 보면 빠르다. 보통 이렇다.
 
 - `<meta name="robots" content="noindex">`
-- `<script src="../../lib/5rak.js"></script>`와 점수가 나오는 곳의 `if (window.FiveRak) FiveRak.submitScore(<점수>)`. 점수는 `games.json`의 `score.unit`과 같은 기준이다. 0점이어도 부른다.
+- 기존 버전 쿼리를 포함한 `../../lib/5rak.js`와 그 다음 `../../lib/play.js`를 한 번씩 유지한다. 점수가 나오는 곳의 `if (window.FiveRak) FiveRak.submitScore(<점수>)`. 점수는 `games.json`의 `score.unit`과 같은 기준이다. 0점이어도 부른다.
+- 교체 전 HTML과 분리된 JS에서 `FiveRak?.play` 연결을 먼저 찾는다. 시작·단계 이동·통과·패배 이유·일시 정지와 복귀·나가기·주요 행동을 새 판의 같은 상태 전환에 옮긴다. 새 게임은 `README.md`대로 `lib/play.js`에 규칙도 등록한다. 바뀐 게임만 `games.json`의 `version`을 1 올린다(신규 1). 코드가 바뀐 외부 JS의 캐시 쿼리도 올린다.
 - 「🏆 오락실 랭킹 보기」 링크(`../../rank.html?game=<slug>`), 기록 창(`dialog`)이 떠 있을 때 게임 키 막기 같은 오락실 판의 손질
 - claude.ai 판에만 되는 것(게임 안 닉네임·공유 랭킹·아티팩트 저장소 `window.storage` 등)은 빼고 오락실 랭킹을 쓴다. 그 자리에 「claude.ai 판의 ○○ 대신 오락실 랭킹」 주석을 단다.
 - 경로는 상대 경로만, 외부 주소는 원래 판에 있던 CDN·글꼴만.
@@ -55,6 +56,7 @@ argument-hint: "<팀 폴더 이름: wanted|doumy|bsil> <수업 날짜 YYYY-MM-DD
 
 - 아이 이름이 없는지: `../future-ai-kids/.private/names.txt`(원래 작업 폴더 옆)가 있으면 그 이름들로 바뀐 파일을 검사한다. 하나라도 나오면 지우지 말고 멈춘다. 파일이 없으면 「이름 검사 못 함」을 PR에 적는다. 얼굴 사진·실명·연락처가 든 그림도 넣지 않는다.
 - 비밀값(API 키·토큰)이 없는지 본다. 있으면 멈추고 알린다.
+- `node --test tests/analytics.test.cjs`로 분석 연결과 점검 제외를 검사한다. 실패 시 연동을 고치고 다시 확인한다. 수동 화면 검사에서는 로컬 HTTP에서 시작·행동·결과·재시작과 팀 리포트를 함께 본다. 예약 작업의 고정 화면 검사는 아래 절차를 유지한다. 운영 통계에 테스트를 보내지 않는다.
 - 화면 확인과 썸네일: 게임이 그려지는지, `lib/5rak.js`를 읽어 `FiveRak`이 생기는지 보고, 새 판 게임 화면을 4:3으로 찍어 `thumb.jpg`를 다시 만든다(PR 미리 보기에 쓴다). 화면이 전과 같으면 `thumb.jpg`는 그대로 둔다.
   - 예약(Codex)에서는 샌드박스에서 Chrome이 켜지지 않는다. 확인 스크립트를 쓰지 않고, 부른 쪽 지시대로 「화면: <slug>」로 요청하고 멈춘다. ai-class `~/.class-after/run.sh`가 고정 도구로 그 worktree의 `games/<slug>/`와 `lib/5rak.js` 사본을 열어 확인하고, 통과하면 `thumb.jpg`를 넣은 뒤 결과와 함께 다시 부른다.
   - 손으로 부를 때는 상위 폴더에서 `python3 -m http.server <빈 포트>`를 띄우고 `http://localhost:<포트>/<worktree 폴더 이름>/games/<slug>/`를 헤드리스 Chrome(`--headless=new --screenshot`)으로 연다. 띄운 서버는 끝나면 끈다.
