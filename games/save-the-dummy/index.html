@@ -411,6 +411,7 @@ function startDay(){
   document.getElementById('endBtn').style.display = 'block';
   document.getElementById('setBtn').style.display = 'block';
   updateToolBar();
+  window.FiveRak?.play?.start(game.day);
   toast(game.day + '일차 진료 시작!', '#ffffff', 40, 1.6);
   toast(moveHelp(), '#bff5e3', 22, 3.6);
   startMusic();
@@ -572,6 +573,7 @@ function treat(d){
     toast(TOOLS[game.tool].icon + ' 다 떨어졌어요! 약장에서 사요', '#ffe3e3', 22, 1.1);
     beep(220, 0.12, 'square'); return;
   }
+  window.FiveRak?.play?.action(game.tool === need ? 'right' : 'wrong');
   game.stock[game.tool]--; updateToolBar();
   doc.workT = 0.35;
   if (game.tool === need){
@@ -816,11 +818,11 @@ function releaseAll(){
 }
 function setPauseIcon(){ document.getElementById('pauseBtn').textContent = game.paused ? '▶︎' : '⏸'; }
 function pauseGame(){
-  if (game.state === 'play' && !game.paused){ game.paused = true; stopMusic(); releaseAll(); setPauseIcon(); exitLock(); }
+  if (game.state === 'play' && !game.paused){ game.paused = true; window.FiveRak?.play?.pause(true); stopMusic(); releaseAll(); setPauseIcon(); exitLock(); }
 }
 function resume(){
   if (!game.paused) return;
-  game.paused = false; last = performance.now(); setPauseIcon();
+  game.paused = false; window.FiveRak?.play?.pause(false); last = performance.now(); setPauseIcon();
   if (game.state === 'play') startMusic();
 }
 function togglePause(){ if (game.paused) resume(); else pauseGame(); }
@@ -853,14 +855,14 @@ function nearShop(){
   return Math.hypot(dx, dy) < 75;
 }
 function openShop(){
-  game.shopOpen = true; releaseAll(); stopMusic(); exitLock();
+  game.shopOpen = true; window.FiveRak?.play?.pause(true); releaseAll(); stopMusic(); exitLock();
   document.getElementById('shopMsg').textContent = '';
   renderShop(); show('shopScreen');
   beep(880, 0.06, 'triangle');
 }
 function closeShop(){
   if (!game.shopOpen) return;
-  game.shopOpen = false; show(null); grabFocus(); last = performance.now();
+  game.shopOpen = false; window.FiveRak?.play?.pause(game.paused); show(null); grabFocus(); last = performance.now();
   if (game.state === 'play') startMusic();
   checkBroke();
 }
@@ -896,6 +898,7 @@ function hireNurse(){
   const msg = document.getElementById('shopMsg');
   if (game.nurses.length >= MAX_NURSES){ msg.textContent = '간호사는 ' + MAX_NURSES + '명까지만 고용할 수 있어요'; beep(220, 0.12, 'square'); return; }
   if (game.money < NURSE_PRICE){ msg.textContent = '돈이 모자라요! 간호사는 ' + NURSE_PRICE + '원이에요'; beep(220, 0.12, 'square'); return; }
+  window.FiveRak?.play?.action('nurse');
   game.money -= NURSE_PRICE;
   const i = game.nurses.length;
   game.nurses.push({ x: SHOP.x + 120, y: SHOP.y + 40, face: 1, walkT: 0, target: null, workT: 0, state: 'idle', look: NURSE_LOOK[i] });
@@ -924,6 +927,7 @@ function checkBroke(){
 
 /* ---------- 하루 끝 / 게임 끝 ---------- */
 function winDay(){
+  window.FiveRak?.play?.pass();
   game.state = 'win'; game.stateT = 0; game.dayReached = game.day;
   tune([523, 659, 784, 1046], 120, 'triangle');
 }
@@ -937,6 +941,7 @@ const END_MSG = {
 function lose(reason){
   if (game.state !== 'play') return;
   game.endReason = reason || 'broke';
+  window.FiveRak?.play?.fail(game.endReason);
   game.state = 'lose'; game.stateT = 0;
   stopMusic(); releaseAll();
   tune([392, 330, 262, 196], 160, 'sawtooth');
@@ -949,6 +954,7 @@ function saveBest(n){ try { localStorage.setItem('doumy2-best', String(n)); } ca
 function endGame(){
   if (game.state !== 'play' && game.state !== 'win' && game.state !== 'lose') return;
   if (game.shopOpen){ game.shopOpen = false; }
+  window.FiveRak?.play?.exit();
   if (game.state === 'play' || !game.endReason) game.endReason = 'quit';
   stopMusic(); releaseAll(); game.paused = false; setPauseIcon();
   afterLose();
@@ -2402,6 +2408,7 @@ if(location.hash==='#outside'&&renderer)previewHospital(true);
 requestAnimationFrame(loop);
 })();
 </script>
-<script src="../../lib/5rak.js"></script>
+<script src="../../lib/5rak.js?v=20261230"></script>
+<script src="../../lib/play.js?v=20261230"></script>
 
 </body></html>

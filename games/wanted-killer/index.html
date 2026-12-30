@@ -652,10 +652,11 @@ function startBattle(st,loadout){
     state:'intro',introT:1.6,chargeT:0,chargeCD:rnd(3.5,5.5),fireT:1.6,abilT:3.5,invisT:0,
     shots:[],ebul:[],throws:[],fx:[],texts:[],cd:0,grabs:0,grabNeed:3+c.danger,escT:0,escMax:c.final?9:c.boss?8:7,hopT:.8,hand:0,
     mouse:{x:W/2,y:200},left:false,right:false,shake:0,endT:0,t:0,firing:false,timeMax:c.final?TIME_LIMIT+5:TIME_LIMIT,timeLeft:c.final?TIME_LIMIT+5:TIME_LIMIT,lastTick:0,resetFlash:0};
+  window.FiveRak?.play?.start(st);
   show('battle'); renderBar(); lastT=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
 }
 fitCanvas();
-function stopBattle(){cancelAnimationFrame(raf);raf=0;}
+function stopBattle(){window.FiveRak?.play?.exit();cancelAnimationFrame(raf);raf=0;}
 function renderBar(){
   if(!G) return;
   const b=$('wbar'); b.innerHTML='';
@@ -694,13 +695,18 @@ function aimAtCrim(){if(!G)return;const z=G.zoom||1,pxs=G.px-G.camX,wy=G.state==
   const endF=()=>{fb.classList.remove('on');if(G){G.firing=false;G.autoAim=false;}};
   fb.addEventListener('pointerup',endF);fb.addEventListener('pointercancel',endF);
   $('tMed').addEventListener('pointerdown',e=>{e.preventDefault();useMed();});
-  $('tExit').onclick=()=>{if(confirm('전투를 그만두고 스테이지 목록으로 갈까요?')){G=null;show('stages');}};
+  $('tExit').onclick=()=>{
+    window.FiveRak?.play?.pause(true);
+    if(confirm('전투를 그만두고 스테이지 목록으로 갈까요?')){G=null;show('stages');}
+    else window.FiveRak?.play?.pause(false);
+  };
   ['contextmenu','selectstart'].forEach(ev=>$('touchUI').addEventListener(ev,e=>e.preventDefault()));
 })();
 function useMed(){
   if(!G||(G.state!=='fight'&&G.state!=='capture')) return;
   if(G.medUsed){say(G.px,G.py-100,'구급상자는 한 판에 한 번만!','#fff');return;}
   if(G.php>=G.pmax){say(G.px,G.py-100,'체력이 가득 찼어요','#fff');return;}
+  window.FiveRak?.play?.action('med');
   const heal=Math.round(G.pmax*.5);G.medUsed=true;G.php=Math.min(G.pmax,G.php+heal);say(G.px,G.py-100,`+${heal} 회복!`,'#7CFC7C');SND.coin();renderBar();
 }
 function say(x,y,t,col='#fff',size=26){G.texts.push({x,y,t,col,size,life:1.1});}
@@ -794,6 +800,8 @@ function enemyFire(){
   G.throwT=.35;
 }
 function winBattle(){
+  if(G.stage===STAGE_MAX) window.FiveRak?.play?.action('final');
+  window.FiveRak?.play?.pass(true);
   G.state='win'; G.endT=1.8; SND.win(); puff(G.x,G.y,'#ffd23f',30,320);
   const c=G.c, bonus=0;
   S.caught[c.id]=(S.caught[c.id]||0)+1;
@@ -803,7 +811,9 @@ function winBattle(){
   S.money+=c.reward+bonus; save(); crimSay(['잘못했어요…','다시는 안 그럴게요…','엉엉, 잡혔다…'],true); killerSay(['체포 완료!','현상수배범 잡았다!','정의는 이긴다!']);
   G.summary={win:true,ci:G.ci,c,bonus,stage:G.stage,opened};
 }
-function loseBattle(){crimSay(G.loseReason==='time'?'메롱~ 잡아 봐라!':'하하, 내가 이겼다!',true);G.state='lose';G.endT=1.6;SND.lose();save();G.summary={win:false,ci:G.ci,c:G.c,stage:G.stage,reason:G.loseReason||'hp'};}
+function loseBattle(){
+  window.FiveRak?.play?.fail(G.loseReason==='time'?'time':'hp');
+  crimSay(G.loseReason==='time'?'메롱~ 잡아 봐라!':'하하, 내가 이겼다!',true);G.state='lose';G.endT=1.6;SND.lose();save();G.summary={win:false,ci:G.ci,c:G.c,stage:G.stage,reason:G.loseReason||'hp'};}
 
 function loop(now){
   const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
@@ -841,7 +851,7 @@ function update(dt){
     G.escT-=dt; G.hopT-=dt;
     if(G.hopT<=0){G.hopT=rnd(.55,.9)-c.danger*.04;G.tx=Math.max(G.camX+80,Math.min(G.camX+W-80,G.x+rnd(-160,160)));G.ty=Math.max(G.yMin,Math.min(380,G.y+rnd(-90,90)));}
     G.x+=(G.tx-G.x)*Math.min(1,dt*7); G.y+=(G.ty-G.y)*Math.min(1,dt*7);
-    if(G.escT<=0){G.state='fight';G.hp=Math.round(G.max*.3);G.grabs=0;say(G.x,G.y-110,'탈출했다! 다시 공격!','#ff8a7a',30);pickTarget();G.fireT=1;}
+    if(G.escT<=0){window.FiveRak?.play?.action('escape');G.state='fight';G.hp=Math.round(G.max*.3);G.grabs=0;say(G.x,G.y-110,'탈출했다! 다시 공격!','#ff8a7a',30);pickTarget();G.fireT=1;}
     return;
   }
   const nd=dist(G.px,G.py,G.x,G.y+58*G.sc), wasNear=G.near; G.near=nd<240;
@@ -900,7 +910,7 @@ function update(dt){
   G.ebul.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=dt*8;
     if(!b.dead&&Math.abs(b.x-G.px)<34&&b.y>G.py-90&&b.y<G.py+30){b.dead=true;if(G.inv<=0){const d=Math.round(edmg(c));G.php-=d;G.inv=.4;G.shake=10;G.hurtT=.45;SND.hurt();say(G.px,G.py-110,'-'+d,'#ff6b4a',28);if(Math.random()<.35)killerSay(['아얏!','앗, 따가워!','으윽!']);if(Math.random()<.3)crimSay(['맞았지롱!','하하하!','어딜 봐?']);puff(G.px,G.py-30,'#ff6b4a',8,160);}}});
   G.ebul=G.ebul.filter(b=>!b.dead&&b.y<H+30&&b.x>-30&&b.x<WORLD+30);
-  if(G.hp<=0){G.hp=0;G.state='capture';G.ebul=[];G.invisT=0;G.chargeT=0;G.tiedT=0;G.escT=G.escMax;G.grabs=0;G.hopT=.9;
+  if(G.hp<=0){window.FiveRak?.play?.action('capture');G.hp=0;G.state='capture';G.ebul=[];G.invisT=0;G.chargeT=0;G.tiedT=0;G.escT=G.escMax;G.grabs=0;G.hopT=.9;
     say(G.x,G.y-120,'지쳤다! 다가가서 꽉 잡아라!','#ffd23f',30);crimSay(['헉헉, 더는 못 뛰겠어…','안 돼, 잡히면 안 돼!'],true);killerSay('이제 잡으러 간다!');beep(600,.2,'triangle',.07,300);}
   if(G.php<=0){G.php=0;loseBattle();}
 }
@@ -1122,5 +1132,6 @@ loadArt().then(()=>{refreshHero();show('home');});
 })();
 </script>
 
-<script src="../../lib/5rak.js"></script>
+<script src="../../lib/5rak.js?v=20261230"></script>
+<script src="../../lib/play.js?v=20261230"></script>
 </body></html>

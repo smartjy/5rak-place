@@ -442,6 +442,7 @@ function startLevel(){
   game.clearT = -1; game.loseReason = ''; game.rpsUsed = false; game.invuln = 0; game.shield = 0; game.bolt = null;
   game.swingT = 0; game.meleeCool = 0; game.cool = 0;
   game.state = 'play'; game.stateT = 0;
+  window.FiveRak?.play?.start(game.level);
   toast(game.level + '단계 시작!', '#ffffff', 44, 1.4);
   if (ARENA > oldArena && game.level > 1) toast('🗺️ 마당이 넓어졌어요!', '#bfe7ff', 26, 1.8);
   if (game.dumies.some(d => d.under)) toast('🕳️ 땅속에서 더미가 올라와요!', '#ffb36b', 28, 2.2);
@@ -541,6 +542,7 @@ function useSkill(type){
   if (type === 'rainbow' && !game.dumies.some(d => !d.dead)){ toast('지금은 맞힐 더미가 없어요', '#ffffff', 22, 1); return; }
   if (type !== 'sapphire' && type !== 'rainbow' && !targets.length){ toast('지금은 맞힐 더미가 없어요', '#ffffff', 22, 1); return; }
   game.gems.splice(idx, 1);
+  window.FiveRak?.play?.action('gem');
   if (type === 'rainbow'){                // 🌈 슈퍼울트라 액설런트 무지개 빔: 모든 더미를 한 번에! 그리고 2단계 건너뛰기
     game.beam = { t: 0, hit: false };
     voice('H12');
@@ -651,6 +653,7 @@ function throwAt(nx, ny){
 function melee(){
   if (game.state !== 'play' || game.paused || game.clearT >= 0 || game.meleeCool > 0) return;
   const w = weapon(), me = game.me, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+  window.FiveRak?.play?.action('melee');
   game.meleeCool = w.cool; game.swingT = SWING_TIME;
   beep(260, 0.08, 'triangle');
   let hitAny = false;
@@ -674,12 +677,14 @@ function melee(){
 
 /* ---------- 이기고 지기 ---------- */
 function win(){
+  window.FiveRak?.play?.pass();
   game.state = 'win'; game.stateT = 0;
   game.reached = game.level + (game.skipNext || 0);
   tune([523, 659, 784, 1046], 120, 'triangle');
   updateControls();
 }
 function lose(reason){
+  window.FiveRak?.play?.fail(reason === 'duel' ? 'duel' : 'caught');
   game.loseReason = reason || '';
   game.state = 'lose'; game.stateT = 0; game.shake = 0.35;
   stopMusic(); exitLock();
@@ -724,11 +729,12 @@ function playRps(meH){
       setTimeout(revive, 1100);
     } else {
       tEl.textContent = '졌어요… 😢';
-      setTimeout(() => { show(null); game.state = 'play'; lose(); }, 1100);
+      setTimeout(() => { show(null); game.state = 'play'; lose('duel'); }, 1100);
     }
   }, 900);
 }
 function revive(){
+  window.FiveRak?.play?.action('revive');
   show(null);
   const me = game.me;
   for (const d of game.dumies){            // 가까이 있던 더미들을 멀리 떼어 놓아요
@@ -894,11 +900,11 @@ function releaseAll(){
 }
 function setPauseIcon(){ document.getElementById('pauseBtn').textContent = game.paused ? '▶︎' : '⏸'; }
 function pauseGame(){
-  if (game.state === 'play' && !game.paused){ game.paused = true; stopMusic(); releaseAll(); setPauseIcon(); exitLock(); }
+  if (game.state === 'play' && !game.paused){ game.paused = true; window.FiveRak?.play?.pause(true); stopMusic(); releaseAll(); setPauseIcon(); exitLock(); }
 }
 function resume(){
   if (!game.paused) return;
-  game.paused = false; last = performance.now(); setPauseIcon();
+  game.paused = false; window.FiveRak?.play?.pause(false); last = performance.now(); setPauseIcon();
   if (game.state === 'play') startMusic();
 }
 function togglePause(){ if (game.paused) resume(); else pauseGame(); }
@@ -2359,5 +2365,6 @@ requestAnimationFrame(loop);
 })();
 </script>
 
-<script src="../../lib/5rak.js"></script>
+<script src="../../lib/5rak.js?v=20261230"></script>
+<script src="../../lib/play.js?v=20261230"></script>
 </body></html>

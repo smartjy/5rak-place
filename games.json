@@ -1,8 +1,8 @@
 {
   "teams": [
-    { "id": "team1", "name": "Doumy", "emoji": "🚀", "color": "#6d35c9" },
-    { "id": "team2", "name": "Wanted", "emoji": "⭐", "color": "#c2410c" },
-    { "id": "team3", "name": "브실", "emoji": "🎮", "color": "#0e7490" }
+    { "id": "team1", "key": "doumy", "name": "Doumy", "emoji": "🚀", "color": "#6d35c9" },
+    { "id": "team2", "key": "wanted", "name": "Wanted", "emoji": "⭐", "color": "#c2410c" },
+    { "id": "team3", "key": "bsil", "name": "브실", "emoji": "🎮", "color": "#0e7490" }
   ],
   "specials": [
     {
@@ -20,6 +20,7 @@
   "games": [
     {
       "slug": "doumy",
+      "version": 1,
       "title": "DOUMY 3D 더미를 막아라",
       "team": "team1",
       "type": "html",
@@ -39,6 +40,7 @@
     },
     {
       "slug": "save-the-dummy",
+      "version": 1,
       "title": "DOUMY 2 더미를 살려라",
       "team": "team1",
       "type": "html",
@@ -51,6 +53,7 @@
     },
     {
       "slug": "raise-doumy",
+      "version": 1,
       "title": "DOUMY 3 더미를 키워라!",
       "team": "team1",
       "type": "html",
@@ -63,6 +66,7 @@
     },
     {
       "slug": "wanted-killer",
+      "version": 1,
       "title": "현상수배 킬러",
       "team": "team2",
       "type": "html",
@@ -75,6 +79,7 @@
     },
     {
       "slug": "wanverse",
+      "version": 1,
       "title": "WanVerse · 원버스",
       "team": "team2",
       "type": "html",
@@ -87,6 +92,7 @@
     },
     {
       "slug": "lantern-maze",
+      "version": 1,
       "title": "등불 미로",
       "team": "team3",
       "type": "html",
@@ -99,6 +105,7 @@
     },
     {
       "slug": "dead-night",
+      "version": 1,
       "title": "DEAD NIGHT · 마지막 생존기지",
       "team": "team3",
       "type": "html",

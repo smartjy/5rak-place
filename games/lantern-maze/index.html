@@ -401,6 +401,7 @@ function renderTut(){
   const tx=TUT[tutStep].text;tutText.innerHTML=tutFlash?'<em>'+tutFlash+'</em>':(typeof tx==='function'?tx():tx);
 }
 function startTutorial(){
+  window.FiveRak?.play?.exit();
   lives=3;runT=0;fromStart=false;tutStep=0;tutFlash='';buildTutorial();renderTut();
 }
 function tutTick(){
@@ -896,12 +897,14 @@ function unlock(i){   // 지금까지 도착한 가장 높은 층을 따로 저�
 unlock(load());   // 예전 저장만 있던 경우에도 그 층까지 열어 둠
 // 게임 끝내기: 모든 소리(배경 웅웅·추격 음악·효과음)를 끄고 멈춤. 다시 시작 버튼을 누르면 소리도 다시 켜짐
 function quitGame(){
+  window.FiveRak?.play?.exit();
   if(bgm)bgm.stop(.05);heldDir=null;
   try{if(ac&&ac.state==='running')ac.suspend()}catch(e){}
   state='ended';document.body.classList.remove('playing');
   showOverlay('','게임을 끝냈어요','소리도 모두 꺼졌어요.<br>다시 하고 싶으면 아래 버튼을 누르세요.','다시 시작');
 }
 function pauseMenu(){
+  window.FiveRak?.play?.pause(true);
   state='paused';heldDir=null;if(bgm)bgm.stop(.15);
   const top=unlocked(),here=!tutorialMode&&!endingMode;
   let btns='<button type="button" data-tut class="'+(tutorialMode?'cur':'')+'">튜토리얼'+(tutSeen()?' ✓':'')+'</button>';
@@ -916,14 +919,14 @@ function pauseMenu(){
 ov.addEventListener('click',e=>{
   if(e.target.closest('[data-quit]')&&state==='paused'){quitGame();return}
   if(e.target.closest('[data-tut],[data-floor],[data-out]'))document.body.classList.add('playing');
-  if(e.target.closest('[data-out]')&&state==='paused'){audio();startDrone();lives=3;runT=0;fromStart=false;buildCorridor();state='play';ov.hidden=true;return}
+  if(e.target.closest('[data-out]')&&state==='paused'){audio();startDrone();lives=3;runT=0;fromStart=false;buildCorridor();window.FiveRak?.play?.exit();window.FiveRak?.play?.start(LEVELS.length+1);state='play';ov.hidden=true;return}
   if(e.target.closest('[data-aim]')&&state==='paused'){
     aimByMouse=!aimByMouse;try{localStorage.setItem(AIM_KEY,aimByMouse?'1':'0')}catch(e){}
     view.classList.toggle('aim',aimByMouse);pauseMenu();return;
   }
   if(e.target.closest('[data-tut]')&&(state==='title'||state==='paused')){audio();startDrone();startTutorial();state='play';ov.hidden=true;return}
   const b=e.target.closest('[data-floor]');if(!b||b.disabled||state!=='paused')return;
-  audio();lvl=+b.dataset.floor;save(lvl);lives=3;runT=0;fromStart=lvl===0;buildLevel();state='play';ov.hidden=true;
+  audio();lvl=+b.dataset.floor;save(lvl);lives=3;runT=0;fromStart=lvl===0;buildLevel();window.FiveRak?.play?.exit();window.FiveRak?.play?.start(lvl+1);state='play';ov.hidden=true;
 });
 function showOverlay(kind,title,text,btn){
   ov.className='overlay '+kind;ov.querySelector('h2').textContent=title;ov.querySelector('p').innerHTML=text;ovBtn.textContent=btn;ov.hidden=false;
@@ -939,6 +942,8 @@ ovBtn.addEventListener('click',()=>{
   else if(state==='clear'){if(goEnding)buildCorridor();else{lvl++;save(lvl);unlock(lvl);buildLevel()}}
   else if(state==='paused'){if(bgm&&endingMode&&monster&&fallT<0&&ac&&!muted)bgm.start();}   // 일시정지에서 계속하기
   else if(state==='caught')buildLevel(true);   // 잡히면 같은 미로에서 열쇠·기름병·괴물을 처음 상태로 되돌려 이 층을 처음부터 (목숨만 줄어든 채로)
+  if(state==='paused') window.FiveRak?.play?.pause(false);
+  else if(!tutorialMode) window.FiveRak?.play?.start(endingMode?LEVELS.length+1:lvl+1);
   state='play';ov.hidden=true;
 });
 
@@ -951,15 +956,15 @@ function tryMove(dx,dy){
   player.x=nx;player.y=ny;moveT=0;hideT=0;
   const bi=bottles.findIndex(b=>b.x===nx&&b.y===ny);
   if(bi>=0){
-    bottles.splice(bi,1);oil=Math.min(100,oil+40);sfx.pickup();
+    window.FiveRak?.play?.action('oil');bottles.splice(bi,1);oil=Math.min(100,oil+40);sfx.pickup();
     if(bottles.length<2&&!tutorialMode)spawnBottle(6);
   }
-  if(same(player,keyPos)&&!hasKey){hasKey=true;if(isLift()){leverAt={...keyPos};sfx.lever()}else sfx.key();keyPos=null}
+  if(same(player,keyPos)&&!hasKey){window.FiveRak?.play?.action('key');hasKey=true;if(isLift()){leverAt={...keyPos};sfx.lever()}else sfx.key();keyPos=null}
   if(hasKey&&doors.some(d=>same(player,d))){
     if(isLift()){state='lift';liftT=0;heldDir=null;inside=false;sfx.liftUp();return}   // 5층: 옛날 엘리베이터를 타고 올라감
     sfx.clear();
     if(tutorialMode){finishTutorial();return}
-    else{state='clear';showOverlay('good',(lvl+1)+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>다음 층은 미로가 더 넓고 복잡해요. 괴물과 기름 닳는 속도도 조금씩 빨라져요.'+(lvl===LEVELS.length-2?'<br><br><b>마지막 '+LEVELS.length+'층에는 열쇠가 없어요.</b> 미로 어딘가의 <b>레버</b>를 당기면 옛날 엘리베이터에 전기가 들어와요.':''),'다음 층으로')}
+    else{window.FiveRak?.play?.pass();state='clear';showOverlay('good',(lvl+1)+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>다음 층은 미로가 더 넓고 복잡해요. 괴물과 기름 닳는 속도도 조금씩 빨라져요.'+(lvl===LEVELS.length-2?'<br><br><b>마지막 '+LEVELS.length+'층에는 열쇠가 없어요.</b> 미로 어딘가의 <b>레버</b>를 당기면 옛날 엘리베이터에 전기가 들어와요.':''),'다음 층으로')}
   }
   checkCaught();
 }
@@ -1176,12 +1181,13 @@ const LONG={
 }
 // 잡히면 바로 끝내지 않고, 괴물이 정면을 보고 달려드는 장면(1초)을 먼저 보여 줌
 const SCARE_T=0.95;   // 잡히는 장면 길이 (빨라짐)let scareT=0,scareTitle='';
-function killPlayer(title){
+function killPlayer(title,closet=false){
   if(state==='scare')return;
   if(tutorialMode){ // 튜토리얼에서는 죽지 않음: 괴물만 뒤로 밀려남
     const mx=Math.min(cols-3,player.x+8);Object.assign(monster,{x:mx,y:2,rx:mx,ry:2,fx:mx,fy:2,t:0,stun:0,rage:0});
     inside=false;opening=0;sfx.bump();tutFlash=aimByMouse?'잡힐 뻔했어요! 마우스로 괴물 쪽을 가리켜 손전등으로 비춰 보세요.':'잡힐 뻔했어요! 괴물 쪽을 보고 손전등으로 비춰 보세요.';renderTut();return;
   }
+  window.FiveRak?.play?.fail(endingMode?(grabbed?'grab':'chase'):(closet?'closet':'monster'));
   state='scare';scareT=0;scareTitle=title;heldDir=null;playCatch();   // 15가지 잡힐 때 소리 중 하나
 }
 function startGrab(){
@@ -1227,6 +1233,7 @@ function drawGrab(){
   vx.fillStyle='#ff4058';vx.fillRect(bx,H*.545,bw*(left/GRAB_T),5);
 }
 function escapeEnding(){
+  window.FiveRak?.play?.pass(true);
   state='win';sfx.clear();let best=loadBest(),msg='';
   if(fromStart){if(!best||runT<best){saveBest(runT);msg='<b>새 최고 기록!</b>';best=runT}else msg='최고 기록 '+fmt(best)}
   else msg='<span class="small">중간부터 시작해서 최고 기록에는 들어가지 않아요.</span>';
@@ -1304,7 +1311,7 @@ function update(dt){
    zoom+=(target-zoom)*Math.min(1,dt*(target>zoom?4:2))}
   if(state==='scare'){scareT+=dt;if(scareT>=SCARE_T)finishKill();return}
   if(state==='grab'){gPos+=gDir*gSpd*dt;if(gPos>1){gPos=2-gPos;gDir=-1}if(gPos<0){gPos=-gPos;gDir=1}if(gFlash>0)gFlash-=dt;if(gOk>0)gOk-=dt;grabT+=dt;if(grabT>=GRAB_T){grabbed=true;if(bgm)bgm.stop(.1);killPlayer('놓쳤다…');}return}
-  if(state==='lift'){liftT+=dt;if(liftT>=LIFT_T){state='clear';goEnding=true;
+  if(state==='lift'){liftT+=dt;if(liftT>=LIFT_T){window.FiveRak?.play?.pass();state='clear';goEnding=true;
     showOverlay('good',LEVELS.length+'층 통과!','이번 층 '+fmt(floorT)+' · 지금까지 '+fmt(runT)+'<br>덜컹거리던 옛날 엘리베이터가 꼭대기에 멈췄어요. 철창문이 열리자… 바깥이에요! 차가운 밤바람이 불고, 숲길이 이어져 있어요.','밖으로 나가기')}return}
   if(state!=='play')return;
   moveT+=dt;runT+=dt;floorT+=dt;
@@ -1329,7 +1336,7 @@ function update(dt){
     else if(md>2.2)boxRolled=false;
   }
   if(!inside)boxRolled=false;
-  if(opening>0){opening-=dt;if(opening<=0){opening=0;inside=false;hideT=0;killPlayer('옷장 문이 열렸다!');return}}
+  if(opening>0){opening-=dt;if(opening<=0){opening=0;inside=false;hideT=0;killPlayer('옷장 문이 열렸다!',true);return}}
   revealT-=dt;if(revealT<=0){reveal();revealT=.1}
   if(boxCd>0)boxCd=Math.max(0,boxCd-dt);
   if(lockT>0){lockT-=dt;if(lockT<=0){lockT=0;sfx.ready()}}
@@ -1337,7 +1344,7 @@ function update(dt){
   if(lit()){
     const before=oil;oil=Math.max(tutorialMode?20:0,oil-(endingMode?0:drainRate())*dt);
     if(oil<25){warnT-=dt;if(before>=25||warnT<=0){sfx.warn();warnT=1.6}}
-    if(oil<=0)sfx.out();
+    if(oil<=0){window.FiveRak?.play?.action('dark');sfx.out();}
   }
   const isLit=lit();
   wasLit=isLit;
@@ -1849,6 +1856,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);re
 requestAnimationFrame(loop);
 })();
 </script>
-<script src="../../lib/5rak.js"></script>
+<script src="../../lib/5rak.js?v=20261230"></script>
+<script src="../../lib/play.js?v=20261230"></script>
 
 </body></html>

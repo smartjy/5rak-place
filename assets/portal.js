@@ -181,7 +181,7 @@
   }
 
   function countText(n) {
-    return n > 0 ? "🕹️ 누적 손님 " + n.toLocaleString("ko-KR") + "명!" : "🕹️ 첫 손님을 기다리고 있어요!";
+    return n > 0 ? "🕹️ 첫 화면 누적 방문 " + n.toLocaleString("ko-KR") + "회!" : "🕹️ 첫 손님을 기다리고 있어요!";
   }
 
   // 전광판에 흐를 글 목록: 안내 두 개마다 누적 손님 한 번
@@ -291,7 +291,7 @@
     state.teams = c.teams;
     state.games = c.games;
     renderGames();
-    var live = c.games.filter(function (g) { return g.status === "live"; });
+    var live = c.games.filter(function (g) { return g.status === "live" && !g.hidden; });
     Promise.all(live.map(function (g) {
       return FiveRak.data.best(g.slug, "week").then(function (b) {
         state.best[g.slug] = b;
