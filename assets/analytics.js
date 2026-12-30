@@ -96,6 +96,58 @@
     return data;
   }
 
+  // 두 주 리포트를 먼저 보여 주고, 빠진 주의 방문 횟수만 읽어요.
+  async function visitTrend(groups, data, local, mode, signal) {
+    const monday = $("week").value;
+    const version = $("version").value;
+    const currentWeek = m.week();
+    const available = new Map(groups.map((key, i) => [key, data[i].visit]));
+    const weeks = [];
+    let failed = false;
+    for (let i = 5; i >= 0; i--) {
+      const date = new Date(Date.parse(monday) - i * 7 * 86400000).toISOString().slice(0, 10);
+      const key = m.key(game, date, version, mode);
+      let count = available.get(key);
+      if (!signal.aborted && !available.has(key)) {
+        try {
+          count = local ? m.read(key).visit : await counter(key + ".visit", signal);
+        } catch {
+          failed = true;
+        }
+      }
+      if (request.signal !== signal) return;
+      if (signal.aborted) failed = true;
+      weeks.push({ date, count: positive(count) ? count : null });
+    }
+    const max = Math.max(...weeks.map(w => w.count || 0));
+    $("trend-scope").textContent = "6주간 방문 횟수 · v" + version + " · " +
+      (mode === "class" ? "수업" : "평소") + " · " + (local ? "이 브라우저" : "전체");
+    const bars = $("trend-bars");
+    for (const { date, count } of weeks) {
+      const item = element("li");
+      const current = date === currentWeek;
+      const value = element("strong", count ? number(count) + "회" : "—");
+      const bar = element("i");
+      bar.setAttribute("aria-hidden", "true");
+      if (count) bar.style.height = "max(2px, " + (100 * count / max) + "%)";
+      const tick = element("time", date.slice(5).replace("-", "/"));
+      tick.dateTime = date;
+      if (current) {
+        item.className = "in-progress";
+        tick.append(element("small", "진행 중"));
+      }
+      item.setAttribute("aria-label", date + " 시작 주, " + (count ? value.textContent : "기록 미확인") +
+        (current ? ", 진행 중" : ""));
+      item.append(value, bar, tick);
+      bars.append(item);
+    }
+    const note = failed ? "일부 주의 기록을 읽지 못했어요. " :
+      max ? "" : "이 기간에는 확인된 방문 기록이 없어요. ";
+    $("trend-note").textContent = note + "같은 손님이 두 번 열면 2회예요. 날짜는 각 주의 월요일이에요." +
+      (weeks.some(w => !w.count) ? " 기록을 확인할 수 없는 주는 —로 표시해요." : "");
+    $("visits").hidden = false;
+  }
+
   function draw(data, local, stage) {
     const row = (text, value) => [text, ...data.map(d => typeof value === "function" ? value(d) : d[value])];
     const entries = (obj, prefix = "") => Object.entries(obj).map(([k, text]) => row(text, prefix + k));
@@ -205,6 +257,8 @@
       (game.slug === "lantern-maze" ? " 바깥 추격전은 5번이에요." : "");
     $("jump").hidden = local;
     $("insight").hidden = true;
+    $("visits").hidden = true;
+    $("trend-bars").replaceChildren();
     for (const id of sections) $(id).replaceChildren();
     $("status").textContent = "기록을 읽고 있어요.";
     const groups = [["week", "version"], ["before", "old"]].map(([w, v]) => m.key(game, $(w).value, $(v).value, mode));
@@ -215,6 +269,7 @@
       if (request !== ctrl) return;
       if (ctrl.signal.aborted) throw Error("timeout");
       draw(result, local, n);
+      await visitTrend(groups, result, local, mode, ctrl.signal);
     } catch {
       if (request !== ctrl) return;
       ctrl.abort();

@@ -8,7 +8,7 @@
   <title>팀별 주간 리포트 · 오락실</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css?v=20261230">
-  <link rel="stylesheet" href="assets/analytics.css?v=20261230">
+  <link rel="stylesheet" href="assets/analytics.css?v=20261230a">
 </head>
 <body>
   <header class="shell top">
@@ -41,6 +41,12 @@
       </div>
       <p id="rule"></p>
       <p id="status" role="status"></p>
+      <section id="visits" aria-labelledby="visits-title" hidden>
+        <h2 id="visits-title">손님이 얼마나 자주 찾아왔을까요?</h2>
+        <p id="trend-scope"></p>
+        <ol id="trend-bars" aria-label="주별 방문 횟수"></ol>
+        <p id="trend-note" role="status"></p>
+      </section>
       <section id="insight" hidden>
         <h3>기록에서 발견한 점</h3>
         <p id="fact"></p>
@@ -76,6 +82,6 @@
   </main>
   <script src="lib/5rak.js?v=20261230"></script>
   <script src="lib/play.js?v=20261230"></script>
-  <script src="assets/analytics.js?v=20261230"></script>
+  <script src="assets/analytics.js?v=20261230a"></script>
 </body>
 </html>
