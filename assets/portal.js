@@ -80,7 +80,7 @@
       var summary = h("span", "game-meta", game.summary);
       root.appendChild(summary);
       FiveRak.visitorCount(game.slug).then(function (n) {
-        if (n) root.insertBefore(h("span", "game-meta game-visits", "👀 누적 방문 " + n + "명"), summary);
+        if (n) root.insertBefore(h("span", "game-meta game-visits", "👀 누적 방문 " + n + "회"), summary);
       });
       return li;
     }
@@ -91,7 +91,7 @@
     meta.appendChild(dot);
     meta.appendChild(document.createTextNode(team ? team.name + " 팀" : "점검용"));
     if (state.visits[game.slug]) {
-      meta.appendChild(h("span", "game-visits", "· 👀 " + state.visits[game.slug] + "명"));
+      meta.appendChild(h("span", "game-visits", "· 👀 " + state.visits[game.slug] + "회"));
     }
     if (state.popular[game.slug]) {
       var hot = h("span", "hot");
@@ -154,9 +154,7 @@
     fill("live-grid", "live-section", live, "아직 열린 게임이 없어요. 곧 첫 게임이 들어와요!");
   }
 
-  // ---------- 오락실 전광판: 안내 방송 + 누적 손님 ----------
-  // 글자가 오른쪽에서 왼쪽으로 계속 흘러가요. 누적 손님은 1분마다 다시 확인해서
-  // 바뀌면 숫자가 반짝여요. 모션 줄이기에서는 흐르지 않고 한 줄씩 바뀌어요.
+  // 오락실 전광판과 누적 방문
   var PA_LINES = [
     "주의! 한 판만 하려다 열 판 하게 돼요.",
     "너무 재밌어서 숙제를 까먹을 수 있어요. 숙제 먼저!",
@@ -180,26 +178,8 @@
     return a;
   }
 
-  function countText(n) {
-    return n > 0 ? "🕹️ 첫 화면 누적 방문 " + n.toLocaleString("ko-KR") + "회!" : "🕹️ 첫 손님을 기다리고 있어요!";
-  }
-
-  // 전광판에 흐를 글 목록: 안내 두 개마다 누적 손님 한 번
-  function tickerItems() {
-    var items = [];
-    ticker.lines.forEach(function (line, i) {
-      if (ticker.count != null && i % 2 === 0) items.push({ count: true });
-      items.push({ text: line });
-    });
-    return items;
-  }
-
-  function itemNode(item) {
-    if (item.count) {
-      var c = h("span", "tk-item tk-count", countText(ticker.count));
-      return c;
-    }
-    return h("span", "tk-item", item.text);
+  function itemNode(text) {
+    return h("span", "tk-item", text);
   }
 
   function renderTicker() {
@@ -207,7 +187,7 @@
     if (!track) return;
     track.textContent = "";
     track.style.animation = "none";
-    var items = tickerItems();
+    var items = ticker.lines;
     if (reduceMotion) {
       // 흐르지 않고 6초마다 한 줄씩 바뀌어요
       var i = 0;
@@ -235,24 +215,31 @@
     track.style.animationDuration = Math.max(20, width / TICKER_SPEED) + "s";
   }
 
-  // 누적 손님 숫자만 바꿔요. 흐르던 자리는 그대로 두고 숫자가 반짝여요.
+  // 예전 합계는 놀이 분석을 시작하기 전날까지만 조회한다.
+  var historyBox = document.getElementById("visit-history");
+  var oldCount = document.getElementById("old-count");
+  var pending = false;
+  historyBox.addEventListener("toggle", async function () {
+    if (!historyBox.open || !FiveRak.counter || pending || oldCount.dataset.ready) return;
+    pending = true;
+    oldCount.textContent = "이전 방문 수를 확인하고 있어요.";
+    try {
+      var res = await fetch(FiveRak.counter + "/counter/TOTAL.json?start=2026-11-17&end=2026-12-29",
+        { credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok) throw Error();
+      var value = String((await res.json()).count);
+      if (!/^[0-9]+([ ,.\u00a0][0-9]{3})*$/.test(value)) throw Error();
+      oldCount.textContent = "이전 전체 방문 " + value + "회 · 2026.11.17 ~ 12.29";
+      oldCount.dataset.ready = "1";
+    } catch (_) {
+      oldCount.textContent = "이전 기록을 불러오지 못했어요. 닫았다가 다시 열어 보세요.";
+    } finally { pending = false; }
+  });
+
   function updateCount(n) {
-    var first = ticker.count == null;
-    var grew = !first && n > ticker.count;
     ticker.count = n;
-    if (first) { renderTicker(); }
-    else {
-      document.querySelectorAll("#ticker-track .tk-count").forEach(function (el) {
-        el.textContent = countText(n);
-        if (grew) {
-          el.classList.remove("bump");
-          void el.offsetWidth; // 반짝 효과를 다시 틀려고 한 번 끊어요
-          el.classList.add("bump");
-        }
-      });
-    }
-    var sr = document.getElementById("ticker-sr");
-    if (sr && (first || grew)) sr.textContent = countText(n);
+    document.getElementById("home-total").textContent = n.toLocaleString("ko-KR") + "회";
+    historyBox.hidden = false;
   }
 
   function checkCount() {

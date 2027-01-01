@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <title>팀별 주간 리포트 · 오락실</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css?v=20261230">
-  <link rel="stylesheet" href="assets/analytics.css?v=20261230a">
+  <link rel="stylesheet" href="assets/site.css?v=20270101">
+  <link rel="stylesheet" href="assets/analytics.css?v=20270101">
 </head>
 <body>
   <header class="shell top">
@@ -20,60 +20,74 @@
     <nav id="teams" aria-label="만든 팀"></nav>
     <p id="loading" role="status">게임 목록을 읽고 있어요.</p>
     <div id="report" hidden>
-      <nav id="games" aria-label="팀 게임"></nav>
+      <div class="week-picker">
+        <label for="week">살펴볼 주</label>
+        <select id="week"></select>
+        <span id="ongoing">진행 중</span>
+      </div>
+      <h2 id="team-title">게임별 방문</h2>
+      <div id="columns" aria-hidden="true">
+        <span>게임 선택</span><span id="week-label"></span><span id="prev-label"></span><span id="total-label">누적</span>
+      </div>
+      <nav id="games" aria-label="게임별 방문 횟수"></nav>
+      <p id="visit-scope"></p>
+      <label class="limit"><input type="checkbox" id="filtered">아래에서 고른 플레이 조건으로만 방문 보기</label>
+      <section id="visits" aria-labelledby="visits-title" hidden>
+        <h2 id="visits-title"></h2>
+        <p id="trend-scope"></p>
+        <ol id="trend-bars" aria-label="주별 방문 횟수"></ol>
+        <p id="trend-note" role="status"></p>
+      </section>
+      <div class="heading play-title">
+        <h2 id="title"></h2>
+        <a class="top-link" data-mode-link id="play">게임 열기</a>
+      </div>
       <div class="filters">
-        <label>기록 출처<select id="source"><option value="local">이 브라우저</option><option value="all">전체 · GoatCounter</option></select></label>
+        <label>어디서 했나요?<select id="source"><option value="local">이 브라우저</option><option value="all">모든 기기</option></select></label>
         <label>언제 했나요?<select id="mode"><option value="free">평소</option><option value="class">수업</option></select></label>
       </div>
       <p id="scope"></p>
       <details id="period-controls">
         <summary id="dates"></summary>
         <div class="filters">
-          <label>살펴볼 주<select id="week"></select></label>
-          <label>버전<select id="version"></select></label>
+          <label>게임 버전<select id="version"></select></label>
           <label>비교할 주<select id="before"></select></label>
           <label>비교 버전<select id="old"></select></label>
         </div>
       </details>
-      <div class="heading">
-        <h2 id="title"></h2>
-        <a class="top-link" data-mode-link id="play">게임 열기</a>
-      </div>
-      <p id="rule"></p>
       <p id="status" role="status"></p>
-      <section id="visits" aria-labelledby="visits-title" hidden>
-        <h2 id="visits-title">손님이 얼마나 자주 찾아왔을까요?</h2>
-        <p id="trend-scope"></p>
-        <ol id="trend-bars" aria-label="주별 방문 횟수"></ol>
-        <p id="trend-note" role="status"></p>
-      </section>
       <section id="insight" hidden>
-        <h3>기록에서 발견한 점</h3>
+        <h3>플레이에서 확인한 것</h3>
+        <p id="rounds"></p>
         <p id="fact"></p>
-        <h3>한 가지만 바꿔 본다면?</h3>
+        <h3 id="suggest">다음에 시험해 볼 것</h3>
         <p id="idea"></p>
         <p id="check"></p>
       </section>
-      <div id="summary"></div>
-      <div class="heading">
-        <h2>어디에서 막혔을까?</h2>
-        <form id="jump">
-          <label><span id="unit"></span> <input type="number" id="stage" min="1" value="1" required></label>
-          <button type="submit">보기</button>
-        </form>
-      </div>
-      <p id="hint"></p>
-      <div id="stages"></div>
-      <h2>무엇을 해 봤을까?</h2>
-      <p>같은 행동은 한 판에 여러 번 해도 한 번만 세요.</p>
-      <div id="actions"></div>
-      <h2>얼마나 놀았을까?</h2>
-      <p>결과나 나간 순간을 확인한 판만 세요. 숨긴 탭과 일시 정지 시간은 빼요. 화면을 켜 놓고 쉬는 시간은 들어갈 수 있어요.</p>
-      <div id="play-time"></div>
+      <details id="numbers" hidden>
+        <summary>단계별 결과와 플레이 시간 자세히 보기</summary>
+        <p id="rule"></p>
+        <div id="summary"></div>
+        <div class="heading">
+          <h2>어디에서 막혔을까?</h2>
+          <form id="jump">
+            <label><span id="unit"></span> <input type="number" id="stage" min="1" value="1" required></label>
+            <button type="submit">보기</button>
+          </form>
+        </div>
+        <p id="hint"></p>
+        <div id="stages"></div>
+        <h2>무엇을 해 봤을까?</h2>
+        <p>같은 행동은 한 판에 여러 번 해도 한 번만 세요.</p>
+        <div id="actions"></div>
+        <h2>얼마나 놀았을까?</h2>
+        <p>결과나 나간 순간을 확인한 판만 세요. 숨긴 탭과 일시 정지 시간은 빼요. 화면을 켜 놓고 쉬는 시간은 들어갈 수 있어요.</p>
+        <div id="play-time"></div>
+      </details>
       <details>
         <summary>기록 읽는 법</summary>
         <p>한국 시간 월요일부터 일요일까지예요. 판은 시작한 주에 묶어요. 이번 주는 아직 진행 중이니 횟수와 함께 비율을 살펴보세요.</p>
-        <p>방문은 게임 화면을 연 횟수예요. 한 번 방문해 여러 판을 할 수 있어요. 재도전은 같은 화면에서 실패 뒤 직접 다시 시작한 판이에요.</p>
+        <p>게임별 방문은 2026년 11월 17일부터 모았어요. 자세한 플레이는 2026년 12월 30일부터 기록했어요. 한 번 방문해 여러 판을 할 수 있어요. 재도전은 같은 화면에서 실패 뒤 직접 다시 시작한 판이에요.</p>
         <p>중간 종료 추정은 시작에서 승패가 난 판을 뺀 값이에요. 직접 나간 판도 들어가요. 아직 노는 중이거나 전송이 빠진 판도 섞일 수 있어요.</p>
         <p>— 표시는 기록이 없거나 확인할 수 없다는 뜻이에요. 전체 집계는 차단이나 반영 시간 차이로 일부가 빠질 수 있어요. 사람 수나 개인 기록은 알 수 없어요.</p>
         <p>수업 때는 오락실 주소 뒤에 <strong>?class</strong>를 붙여 열어요. 점검은 <strong>?test</strong>로 열면 분석에 남지 않아요.</p>
@@ -82,6 +96,6 @@
   </main>
   <script src="lib/5rak.js?v=20261230"></script>
   <script src="lib/play.js?v=20261230"></script>
-  <script src="assets/analytics.js?v=20261230a"></script>
+  <script src="assets/analytics.js?v=20270101"></script>
 </body>
 </html>

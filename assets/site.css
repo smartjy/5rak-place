@@ -61,7 +61,7 @@ h1, h2, h3, p { margin: 0; }
 .top-link:hover { background: var(--surface-strong); }
 .top-link svg { width: 18px; height: 18px; color: var(--gold); }
 /* 오락실 전광판: 게임 기기 조작판과 같은 남색 틀 안에, 화면처럼 짙은 LED 창.
-   안내 방송과 누적 손님이 오른쪽에서 왼쪽으로 흘러가요 */
+   안내 방송이 오른쪽에서 왼쪽으로 흘러가요 */
 .ticker {
   display: flex; align-items: stretch; margin: 4px 0 16px; padding: 5px;
   border-radius: 14px; color: #fff;
@@ -87,12 +87,6 @@ h1, h2, h3, p { margin: 0; }
 .tk-group { display: flex; flex: none; }
 .tk-item { flex: none; padding: 0 28px 0 0; font-size: 15px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 .tk-item::after { content: "★"; margin-left: 28px; color: rgba(255, 255, 255, .35); font-size: 11px; vertical-align: 2px; }
-.tk-count { color: #93c5fd; font-weight: 800; }
-.tk-count.bump { animation: tk-bump 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes tk-bump {
-  0% { color: #fff; background: rgba(147, 197, 253, .28); }
-  100% { color: #93c5fd; background: transparent; }
-}
 .tk-one { display: block; padding: 0 14px; }
 .tk-one .tk-item::after { content: none; }
 
@@ -396,3 +390,17 @@ a.game:focus-visible .cab { outline: 3px solid var(--accent); outline-offset: 3p
   .portal-nav .top-link svg { display: none; }
   #trailer-game { grid-row: 3; grid-column: 1 / -1; }
 }
+
+/* 첫 화면 방문과 게임별 기록 */
+.visit-links { display: flex; align-items: baseline; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; margin: -10px 0 0; font-size: 15px; font-weight: 700; }
+.visit-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; margin-left: auto; }
+.visit-links a:hover, .visit-links summary:hover { text-decoration: underline; }
+.visit-links summary { padding: 10px 0; min-height: 44px; cursor: pointer; }
+.visit-links summary::marker { color: var(--muted); font-size: 12px; }
+#home-total { color: var(--accent-ink); margin-left: 3px; }
+#visit-history { flex: 1; min-width: max-content; }
+#visit-history[open] { flex-basis: 100%; min-width: 0; }
+#visit-history div { padding: 14px 18px; background: var(--surface); border-radius: 12px; color: var(--muted); font-weight: 400; }
+#old-count:not(:empty) { margin: 10px 0 2px; color: var(--ink); font-weight: 800; }
+header:has(.visit-links) + main #live-section .section-head { margin-top: 6px; }
+@media (max-width: 420px) { .visit-links { font-size: 14px; } }

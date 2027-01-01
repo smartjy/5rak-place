@@ -8,7 +8,7 @@
   <title>오락실</title>
   <meta name="description" content="만들고, 놀고, 겨루고, 나누고, 크는 다섯 가지 즐거움">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css?v=20261230">
+  <link rel="stylesheet" href="assets/site.css?v=20270101">
 </head>
 <body>
   <header class="shell">
@@ -32,7 +32,17 @@
       <span class="tk-label" aria-hidden="true">📢 방송</span>
       <div class="tk-window"><div class="tk-track" id="ticker-track"></div></div>
     </div>
-    <p class="visually-hidden" id="ticker-sr" aria-live="polite"></p>
+    <div class="visit-links">
+      <details id="visit-history" hidden>
+        <summary>첫 화면 누적 방문 <strong id="home-total"></strong></summary>
+        <div>
+          <p>2026년 11월 17일부터 오락실 첫 화면을 연 횟수예요. 같은 사람이 여러 번 열어도 매번 세요.</p>
+          <p id="old-count" role="status"></p>
+          <p>예전 전광판은 게임을 포함한 모든 페이지를 셌어요. 12월 30일부터는 전체 합계에 게임 속 행동도 들어가서, 첫 화면 방문만 따로 보여 줘요.</p>
+        </div>
+      </details>
+      <a href="analytics.html">팀별 주간 리포트 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></a>
+    </div>
   </header>
 
   <main class="shell">
@@ -69,6 +79,6 @@
   </footer>
 
   <script src="lib/5rak.js?v=20261230"></script>
-  <script src="assets/portal.js?v=20261230"></script>
+  <script src="assets/portal.js?v=20270101"></script>
 </body>
 </html>
