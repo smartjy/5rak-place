@@ -205,3 +205,12 @@ test("전광판은 분석 도입 전 전체와 이후 페이지 방문만 이어
   assert.equal(await s.fr.guestCount(), null);
   assert.equal(calls.length, before);
 });
+
+test("공개 오락실에는 리포트 페이지나 진입 링크가 없다", () => {
+  for (const path of ["analytics.html", "assets/analytics.js", "assets/analytics.css"]) {
+    assert.equal(fs.existsSync(path), false, path);
+  }
+  for (const path of ["index.html", "rank.html", "cinematic.html", "assets/portal.js"]) {
+    assert.doesNotMatch(read(path), /analytics\.html|팀별 주간 리포트/);
+  }
+});
