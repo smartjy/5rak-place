@@ -181,7 +181,7 @@
   }
 
   function countText(n) {
-    return n > 0 ? "🕹️ 첫 화면 누적 방문 " + n.toLocaleString("ko-KR") + "회!" : "🕹️ 첫 손님을 기다리고 있어요!";
+    return n > 0 ? "🕹️ 누적 손님 " + n.toLocaleString("ko-KR") + "명!" : "🕹️ 첫 손님을 기다리고 있어요!";
   }
 
   // 전광판에 흐를 글 목록: 안내 두 개마다 누적 손님 한 번
@@ -255,13 +255,15 @@
     if (sr && (first || grew)) sr.textContent = countText(n);
   }
 
+  var checking = false;
   function checkCount() {
-    if (document.hidden) return;
-    FiveRak.visitorCount().then(function (count) {
+    if (document.hidden || checking || !FiveRak.guestCount) return;
+    checking = true;
+    FiveRak.guestCount().then(function (count) {
       if (!count) return;
       var n = parseInt(String(count).replace(/[^0-9]/g, ""), 10) || 0;
-      if (n !== ticker.count) updateCount(n);
-    });
+      if (n > ticker.count) updateCount(n);
+    }).finally(function () { checking = false; });
   }
 
   (function startTicker() {

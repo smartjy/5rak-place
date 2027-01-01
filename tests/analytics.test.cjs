@@ -167,3 +167,41 @@ test("기록 창의 다시 하기는 다음 실제 시작에서만 한 번 센�
   plain.p.start(1);
   assert.equal(plain.data().retry, undefined);
 });
+
+test("전광판은 분석 도입 전 전체와 이후 페이지 방문만 이어서 센다", async () => {
+  const s = await simulate("_sample");
+  const calls = [];
+  let faulty = false;
+  await s.fr.catalog(); // 카운터 응답을 대체하기 전에 실제 게임 목록을 읽는다.
+  s.fr.counter = "https://example.org";
+  s.ctx.AbortController = AbortController;
+  s.ctx.setTimeout = setTimeout;
+  s.ctx.clearTimeout = clearTimeout;
+  s.ctx.fetch = async (url, options) => {
+    const key = String(url).split("/counter/")[1];
+    calls.push([key, options.credentials, options.referrerPolicy]);
+    let count = "0";
+    if (key === "TOTAL.json?start=2026-11-17&end=2026-12-30") count = "1,200";
+    if (key === "/5rak-place/.json?start=2026-12-30") count = "6";
+    if (key.includes("/games/wanverse/")) count = faulty ? "bad" : "5";
+    if (key.includes("/games/fom/index.html")) count = "2";
+    if (key.includes("/rank.html")) count = "1";
+    return { ok: count !== "0", status: count === "0" ? 404 : 200, json: async () => ({ count }) };
+  };
+  vm.runInContext(read("assets/guest-count.js"), s.ctx);
+  assert.equal(await s.fr.guestCount(), 1214);
+  assert.equal(calls.length, new Set(calls.map(c => c[0])).size);
+  for (const [key, creds, ref] of calls) {
+    assert.ok(key === "TOTAL.json?start=2026-11-17&end=2026-12-30" ||
+      /^\/5rak-place\/(?:rank\.html|cinematic\.html|games\/[a-z0-9-]+\/(?:index\.html)?)?\.json\?start=2026-12-30$/.test(key), key);
+    assert.equal(creds, "omit");
+    assert.equal(ref, "no-referrer");
+  }
+  faulty = true;
+  assert.equal(await s.fr.guestCount(), null);
+  assert.equal(calls.filter(c => c[0].startsWith("TOTAL")).length, 1);
+  s.fr.counter = null;
+  const before = calls.length;
+  assert.equal(await s.fr.guestCount(), null);
+  assert.equal(calls.length, before);
+});
