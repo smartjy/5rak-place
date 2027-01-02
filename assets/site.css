@@ -360,7 +360,7 @@ a.game:focus-visible .cab { outline: 3px solid var(--accent); outline-offset: 3p
 .portal-nav { display: flex; align-items: center; gap: 8px; }
 .cinema-link { background: var(--accent-soft); color: var(--accent-ink); }
 .cinema-link:hover { background: #d9e7ff; }
-.cinema-link svg, .cinema .top-link svg { color: var(--accent); }
+.cinema-link svg, .howto-link svg, .cinema .top-link svg { color: var(--accent); }
 .cinema .shell { max-width: min(1000px, 132vh); }
 .cinema main { padding-bottom: 36px; }
 .cinema .page-title { margin: 16px 0; }
@@ -396,3 +396,25 @@ a.game:focus-visible .cab { outline: 3px solid var(--accent); outline-offset: 3p
   .portal-nav .top-link svg { display: none; }
   #trailer-game { grid-row: 3; grid-column: 1 / -1; }
 }
+
+/* 사용 방법: 기술을 누르면 영상의 그 부분부터 보여 줘요. */
+.skills { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.skills li { border-bottom: 1px solid var(--line); }
+.skill {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px;
+  padding: 12px 8px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.skill:hover { background: var(--surface); }
+.skill-body { display: grid; gap: 2px; min-width: 0; }
+.skill-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.skill-head strong { font-size: 17px; font-weight: 800; }
+.skill-who, .skill-tip { color: var(--muted); font-size: 14px; }
+.skill-time { flex: none; color: var(--accent-ink); font-size: 15px; font-weight: 700; white-space: nowrap; }
+/* 사용 방법이 있는 게임이 둘 이상이면 위에서 골라요. */
+.guide-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.guide-tab {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.guide-tab:hover { background: var(--surface-strong); }
+.guide-tab[aria-pressed="true"] { background: var(--accent); color: #fff; }
