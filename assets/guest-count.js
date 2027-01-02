@@ -32,7 +32,7 @@
         }
       }
       // 첫 화면 index.html은 /로, 학생 게임은 폴더 경로로 이미 통합돼 있다.
-      const keys = Array.from(paths, path => new URL(path, fr.homeUrl).pathname + ".json?start=" + boundary);
+      const keys = Array.from(paths, path => fr.counterPath + path + ".json?start=" + boundary);
       if (prior === undefined) prior = await read(history, ctrl.signal);
       const totals = await Promise.all(Array.from({ length: 4 }, async () => {
         let subtotal = 0;

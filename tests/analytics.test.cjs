@@ -172,7 +172,7 @@ test("기록 창의 다시 하기는 다음 실제 시작에서만 한 번 센�
 });
 
 test("전광판은 분석 도입 전 전체와 이후 페이지 방문만 이어서 센다", async () => {
-  const s = await simulate("_sample");
+  const s = await simulate("_sample", { site: "https://play.hwiverse.app/" });
   const calls = [];
   let faulty = false;
   await s.fr.catalog(); // 카운터 응답을 대체하기 전에 실제 게임 목록을 읽는다.
@@ -216,4 +216,21 @@ test("공개 오락실에는 리포트 페이지나 진입 링크가 없다", ()
   for (const path of ["index.html", "rank.html", "cinematic.html", "assets/portal.js"]) {
     assert.doesNotMatch(read(path), /analytics\.html|팀별 주간 리포트/);
   }
+});
+
+test("기존 주소와 새 도메인은 같은 방문 집계 키를 쓰고 점검은 제외한다", async () => {
+  for (const site of ["https://smartjy.github.io/5rak-place/", "https://play.hwiverse.app/"]) {
+    const s = await simulate("wanverse", { site });
+    assert.equal(s.fr.homeUrl, site);
+    s.p.start(1);
+    const paths = s.requests.map(r => r.url.searchParams.get("p"));
+    assert.equal(paths.filter(p => p === "/5rak-place/games/wanverse/").length, 1);
+    assert.ok(paths.some(p => p.startsWith("play.wanverse.") && p.endsWith(".start")));
+    await s.fr.visitorCount("wanverse");
+    assert.equal(s.requests.at(-1).url.pathname, "/counter//5rak-place/games/wanverse/.json");
+    const lesson = await simulate("wanverse", { site, query: "?class" });
+    assert.ok(lesson.requests.some(r => r.url.searchParams.get("p").endsWith(".class.visit")));
+    assert.equal((await simulate("wanverse", { site, query: "?test" })).requests.length, 0);
+  }
+  assert.equal((await simulate("wanverse", { site: "https://blog.hwiverse.app/" })).requests.length, 0);
 });
