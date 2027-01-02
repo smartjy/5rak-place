@@ -175,11 +175,11 @@ main,canvas,#stick{touch-action:none}
 <main><canvas width="1672" height="941" aria-label="데드 나이트 좀비 디펜스"></canvas><div id="screen"></div>
 <dialog id="preferences" aria-labelledby="looks"><div class="eyebrow">DEAD NIGHT</div><h1 id="looks">게임 설정</h1>
 <div class="difficulty">
- <div class="difficulty-heading"><b id="diff-title">난이도</b><span>총 연사 속도</span></div>
+ <div class="difficulty-heading"><b id="diff-title">난이도</b><span id="coin-rate"></span></div>
  <div class="speed-choices" role="group" aria-labelledby="diff-title">
-  <button data-difficulty="easy">쉬움 <span>1.4배</span></button>
-  <button data-difficulty="normal">보통 <span>1배</span></button>
-  <button data-difficulty="hard">어려움 <span>0.8배</span></button>
+  <button data-difficulty="easy">하남자 <span>연사 1.4배</span></button>
+  <button data-difficulty="normal">보통 <span>연사 1배</span></button>
+  <button data-difficulty="hard">어려움 <span>연사 0.8배</span></button>
  </div>
 </div>
 <div class="options"><button data-look="pixel"><img alt=""><span>기존 픽셀</span></button><button data-look="simple"><img alt=""><span>심플</span></button></div>
@@ -195,7 +195,7 @@ main,canvas,#stick{touch-action:none}
 <script>
 const level={"schema":"generate2dmap.map_bundle.v2","id":"night","name":"Dead Night","world":{"width":1672,"height":941,"unit":"px"},"layers":[{"kind":"image","name":"road","image":"arena.png"}],"collision":{"actorRadius":28,"rects":[[0,0,1672,250],[454,240,753,145],[506,380,646,54],[0,656,253,285],[1480,769,192,172],[1350,866,150,75],[0,0,180,285],[1490,0,182,273]]},"nav":{"cell":14},"spawns":[{"id":"hero","x":820,"y":625}],"objects":[],"portals":[],"anchors":{"left":{"point":[80,375],"approach":[80,375]},"right":{"point":[1580,389],"approach":[1580,389]},"south":{"point":[830,895],"approach":[830,895]},"door":{"point":[858,470],"approach":[858,470]}}}
 </script>
-<script src="game.js?v=20261230">
+<script src="game.js?v=20270102-coins">
 </script>
 <script>
 plate.src='assets/map/arena.png'

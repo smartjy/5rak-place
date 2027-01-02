@@ -76,7 +76,7 @@ function gearLabel(i,a){
 
 function defense(){return Math.min(100,armor.reduce((n,a)=>n+Math.max(0,...a),0))}
 function dropArmor(){
- if(Math.random()>=.05)return
+ if(Math.random()>=.03)return
  const i=Math.floor(Math.random()*4)
  armor[i].push(5)
  floats.push({x:p.x,y:p.y-130,life:1.6,msg:slots[i]+' +5% 획득'})
@@ -571,6 +571,7 @@ function installStick(){
 function clearStick(){stick.x=stick.y=0;$('#stick i').style.transform='none'}
 
 const fireRates={easy:1.4,normal:1,hard:.8}
+const coinRates={easy:1.4,normal:1.1,hard:1}
 const difficultyKey='deadnight.difficulty'
 let difficulty='normal'
 function setupDifficulty(dlg){
@@ -580,6 +581,7 @@ function setupDifficulty(dlg){
   if(Object.hasOwn(fireRates,saved))difficulty=saved
  }catch{}
  function showSelection(){
+  dlg.querySelector('#coin-rate').textContent='처치 코인 '+coinRates[difficulty]+'배'
   for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.difficulty===difficulty))
  }
  showSelection()
@@ -1381,8 +1383,9 @@ function damage(z,n,color=gun().col){
  say('보스 처치!　'+gun().name+' 장착',2)
  chime(true)
  }
- dropArmor();kills++;waveKills++;money+=z.reward;burst(z.x,z.y-z.h*.54,'#9db559',15)
- floats.push({x:z.x,y:z.y-z.h*.9,life:.71,msg:'+'+z.reward+' G'})
+ const coins=Math.round(z.reward*coinRates[difficulty])
+ dropArmor();kills++;waveKills++;money+=coins;burst(z.x,z.y-z.h*.54,'#9db559',15)
+ floats.push({x:z.x,y:z.y-z.h*.9,life:.71,msg:'+'+coins+' G'})
  tone(125,36,.18,.04,'sawtooth')
 }
 function fire(carry=0){

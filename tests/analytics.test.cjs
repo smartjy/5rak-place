@@ -35,7 +35,10 @@ async function simulate(slug, options = {}) {
   const fr = ctx.FiveRak;
   return { fr, p: fr.play, storage, requests, events, ctx,
     advance: ms => { now += ms; },
-    data: () => fr.metrics.read(fr.metrics.key(active.find(g => g.slug === slug), fr.metrics.week(), 1, fr.lesson ? "class" : "free"))
+    data: () => {
+      const game = active.find(g => g.slug === slug);
+      return fr.metrics.read(fr.metrics.key(game, fr.metrics.week(), game.version, fr.lesson ? "class" : "free"));
+    }
   };
 }
 
