@@ -4,6 +4,8 @@ const rankLink = '<a class="rank-link" href="../../rank.html?game=wanverse">오�
 
 const previousStatus = {};
 function paintStatus() {
+  const inGate = scene === 'gate';
+  if (inGate) $('gateFill').style.transform = 'scaleX(' + gateTime / GATE_SECONDS + ')';
   const state = {
     scene,
     hero: profile.hero,
@@ -12,6 +14,8 @@ function paintStatus() {
     level: profile.level,
     coins: profile.coins,
     hp: player.hp,
+    guard: profile.guard,
+    armor: profile.armor,
     defeated: profile.defeated.length,
     open: portalOpen(),
     treasure: profile.treasure,
@@ -21,6 +25,8 @@ function paintStatus() {
     invited,
     wave,
     seconds: Math.ceil(bell),
+    gateSeconds: inGate ? Math.ceil(gateTime - 1e-8) : 0,
+    ready: preparingGate() ? Math.ceil(gatePrep - 1e-8) : 0,
   };
   if (Object.keys(state).every((key) => previousStatus[key] === state[key])) return;
   const prev = previousStatus;
@@ -53,9 +59,19 @@ function paintStatus() {
     $('hp').value = player.hp;
     text('hpValue', player.hp + ' / ' + maxHP());
   }
+  if (prev.guard !== profile.guard || prev.armor !== profile.armor) {
+    $('guard').hidden = profile.armor < 0;
+    if (profile.armor >= 0) {
+      $('guardBar').max = maxGuard();
+      $('guardBar').value = profile.guard;
+      text('guardValue', '방어 ' + profile.guard + ' / ' + maxGuard());
+    }
+  }
   if (changed) {
     syncMusic();
-    $('stage').className = 'oasis';
+    $('stage').className = inGate ? 'oasis in-gate' : 'oasis';
+    $('gateHud').hidden = !inGate;
+    if (inGate) text('gateReward', '승리 +' + GATE_BONUS + '닢');
     $('toLobby').hidden = scene === 'lobby';
     $('toField').hidden = scene !== 'lobby';
     $('map').hidden = scene !== 'lobby' || profile.hero < 0;
@@ -68,6 +84,15 @@ function paintStatus() {
     $('entrance').hidden = !showShop;
     $('shopHint').hidden = !showShop;
     $('pause').disabled = profile.hero < 0;
+  }
+  if (changed || prev.ready !== state.ready) {
+    $('gateReady').hidden = !state.ready;
+    text('gateNumber', state.ready || '');
+  }
+  if (inGate) {
+    text('gateWave', wave + '/3');
+    text('gateSeconds', state.gateSeconds + '초');
+    $('gateHud').classList.toggle('urgent', state.gateSeconds <= 10);
   }
   if (changed || prev.invited !== invited) $('join').hidden = scene !== 'hill' || !invited;
   const tally = portalOpen() ? stageEnemyCount : profile.defeated.length;
@@ -94,7 +119,7 @@ function paintStatus() {
   text(
     'bell',
     scene === 'lobby'
-      ? '왼쪽 간판 아래로 걸어가면 무기점이 열려요.'
+      ? '왼쪽 간판 아래로 걸어가면 상점이 열려요.'
       : scene === 'gate'
         ? '남은 몬스터 ' + monsters.length + '마리'
         : state.open
@@ -302,4 +327,19 @@ async function offerRecord(manual = false) {
     resetTiming();
     wake();
   }
+}
+
+function armorIcon(i) {
+  const size = [0.77, 0.89, 1][i];
+  return `<svg class="armor-icon tier-${i}" viewBox="0 0 48 48" aria-hidden="true">
+    <g transform="translate(24 24) scale(${size}) translate(-24 -24)" stroke-linejoin="round">
+      <path d="M24 2Q34 8 44 8L42 24Q39 38 24 46Q9 38 6 24L4 8Q14 8 24 2Z"
+            fill="var(--glint)" stroke="#513929" stroke-width="2"/>
+      <path d="M24 7Q30 11 39 12L37 24Q35 33 24 40Q13 33 11 24L9 12Q18 11 24 7Z"
+            fill="var(--plate)" stroke="var(--shade)" stroke-width="2"/>
+      <path d="M24 8Q31 12 38 13L36 24Q34 33 24 39Z" fill="var(--shade)"/>
+      <path d="M24 12L28 20L35 22L28 25L24 34L20 25L13 22L20 20Z"
+            fill="var(--glint)" stroke="#563622" stroke-width="1.3"/>
+    </g>
+  </svg>`;
 }

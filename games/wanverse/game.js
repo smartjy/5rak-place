@@ -8,7 +8,13 @@ const W = 960,
   FIELD = 2240,
   BELL_INTERVAL = 32;
 const MAX_LEVEL = 50;
-const RESPAWN_SECONDS = 5;
+const HP_PER_LEVEL = 2;
+const REGEN_SECONDS = 15;
+const RESPAWN_SECONDS = 3;
+const FIELD_SPAWN_X = 150;
+const GATE_PREP_SECONDS = 3;
+const GATE_SECONDS = 40;
+const GATE_BONUS = 20;
 const heroes = [
   {
     name: '로아',
@@ -135,6 +141,11 @@ const weapons = [
     desc: '넓고 강한 별빛 참격',
   },
 ];
+const armors = [
+  { name: '작은 방어구', cost: 150, guard: 2 },
+  { name: '기본 방어구', cost: 300, guard: 3 },
+  { name: '큰 방어구', cost: 500, guard: 5 },
+];
 const profileKey = 'wanverse-5rak-desert-v1';
 const legacyKey = 'wanverse-5rak-oasis-v1';
 const launch = new URLSearchParams(location.search);
@@ -151,6 +162,8 @@ let profile = {
   level: 1,
   owned: [0],
   weapon: 0,
+  guard: 0,
+  armor: -1,
   wins: 0,
   stage: 1,
   cleared: 0,
@@ -179,6 +192,12 @@ try {
   ) {
     for (const key of ['hero', 'coins', 'level', 'owned', 'weapon', 'wins'])
       if (s[key] != null) profile[key] = s[key];
+    // Guard is a consumable balance. A scene change must never restore it.
+    if (Number.isInteger(s.armor) && armors[s.armor] &&
+        Number.isInteger(s.guard) && s.guard > 0 && s.guard <= armors[s.armor].guard) {
+      profile.armor = s.armor;
+      profile.guard = s.guard;
+    }
     if (current) {
       profile.cleared = Number.isInteger(s.cleared) ? Math.min(lastStage, Math.max(0, s.cleared)) : 0;
       profile.stage = Math.min(lastStage, profile.cleared + 1);
@@ -221,7 +240,8 @@ function save() {
   } catch {}
 }
 const hero = () => heroes[profile.hero] || heroes[0],
-  maxHP = () => profile.level + 2,
+  maxHP = () => 5 + (profile.level - 1) * HP_PER_LEVEL,
+  maxGuard = () => armors[profile.armor]?.guard ?? 0,
   levelCost = () => 100 * profile.level;
 const canLevelUp = () => profile.level < MAX_LEVEL && profile.coins >= levelCost();
 const needsPrevious = (i) => i > 0 && !profile.owned.includes(i - 1);
@@ -231,6 +251,7 @@ const player = {
   vy: 0,
   face: 1,
   hp: maxHP(),
+  regenElapsed: 0,
   ground: true,
   inv: 0,
   cool: 0,
@@ -252,7 +273,8 @@ let scene = 'lobby',
   roundGap = 0,
   toastTime = 0,
   jump = false,
-  savedX = 180,
+  gatePrep = 0,
+  gateTime = 0,
   sound = true,
   audioCtx,
   hillMonsters = [];
@@ -283,10 +305,9 @@ function goLobby() {
     profile.replays[profile.stage] = profile.defeated;
     profile.stage = returnField.stage;
     profile.defeated = returnField.defeated;
-    ({ hillMonsters, savedX, bell, invited } = returnField);
+    ({ hillMonsters, bell, invited } = returnField);
     returnField = null;
   } else if (scene === 'hill') {
-    savedX = safeGround(player.x);
     hillMonsters = monsters;
   } else if (scene === 'gate') {
     bell = BELL_INTERVAL;
@@ -310,8 +331,8 @@ function goField() {
   window.FiveRak?.play?.start(profile.stage);
   monsters = hillMonsters;
   hillMonsters = [];
-  resetPlayer(savedX);
-  cam = Math.max(0, Math.min(FIELD - W, player.x - W * 0.46));
+  resetPlayer(FIELD_SPAWN_X);
+  cam = 0;
   notifyStage();
   updateHUD();
 }
@@ -330,13 +351,11 @@ function enterStage(number) {
     stage: profile.stage,
     defeated: profile.defeated,
     hillMonsters,
-    savedX,
     bell,
     invited,
   };
   profile.stage = number;
   profile.defeated = Array.isArray(profile.replays[number]) ? profile.replays[number] : [];
-  savedX = 180;
   bell = BELL_INTERVAL;
   invited = false;
   populateHill();
@@ -408,9 +427,19 @@ function tone(f, d = 0.12, type = 'sine', delay = 0) {
     o.stop(n + d);
   } catch {}
 }
-function notify(msg, secs = 2.6) {
+function notify(msg, secs = 2.6, result = null) {
   wake();
-  $('notice').textContent = msg;
+  const notice = $('notice');
+  notice.textContent = msg;
+  delete notice.dataset.result;
+  if (result) {
+    notice.dataset.result = result.kind;
+    if (result.detail) {
+      const detail = document.createElement('small');
+      detail.textContent = result.detail;
+      notice.append(detail);
+    }
+  }
   toastTime = secs;
 }
 const heldControls = new Map();
@@ -537,8 +566,7 @@ function enterPortal() {
   invited = false;
   if (cleared === lastStage) {
     // Keep the final stage replayable. Never increment past world 1.
-    savedX = 180;
-    resetPlayer(savedX);
+    resetPlayer(FIELD_SPAWN_X);
     populateHill();
     goLobby();
     save();
@@ -549,7 +577,7 @@ function enterPortal() {
   profile.stage++;
   window.FiveRak?.play?.start(profile.stage);
   save();
-  resetPlayer(180);
+  resetPlayer(FIELD_SPAWN_X);
   cam = 0;
   populateHill();
   notifyStage();
@@ -561,15 +589,16 @@ function addWave() {
   for (let i = 0; i < 2 + wave; i++)
     monsters.push(creature('boar', Math.min(925, 600 + i * 65), GROUND, 50));
   roundGap = 0;
-  notify('성문 전투 · ' + wave + '번째 무리');
+  notify(wave === 1 ? '' : '성문 전투 · ' + wave + '번째 무리');
 }
 function enterGate() {
   if (modal || player.respawn || !invited || scene !== 'hill') return;
-  savedX = safeGround(player.x);
   hillMonsters = monsters;
   scene = 'gate';
   window.FiveRak?.play?.action('gate');
   wave = 0;
+  gatePrep = GATE_PREP_SECONDS;
+  gateTime = GATE_SECONDS;
   invited = false;
   cam = 0;
   resetPlayer(125);
@@ -582,6 +611,7 @@ function resetPlayer(x) {
     y: GROUND,
     vy: 0,
     hp: maxHP(),
+    regenElapsed: 0,
     ground: true,
     inv: 1.3,
     cool: 0,
@@ -594,56 +624,89 @@ function resetPlayer(x) {
   // A suspended encounter must never resume with a shot on top of the hero.
   for (const m of monsters) if (m.kind === 'guardian') resetBolt(m);
 }
-function backHill(msg) {
+function backHill(msg, result = null) {
   scene = 'hill';
   bell = BELL_INTERVAL;
   invited = false;
-  resetPlayer(savedX);
+  resetPlayer(FIELD_SPAWN_X);
   monsters = hillMonsters;
   hillMonsters = [];
-  cam = Math.max(0, Math.min(FIELD - W, player.x - W * 0.46));
-  notify(msg, 4);
+  cam = 0;
+  notify(msg, 4, result);
   updateHUD();
 }
 function rewardWin() {
-  const bonus = 20;
-  profile.coins += bonus;
+  profile.coins += GATE_BONUS;
   profile.wins++;
   save();
-  backHill('성문을 지켰어요! 보너스 은화 +' + bonus + '닢');
+  backHill('승리!', { kind: 'win', detail: '보너스 은화 +' + GATE_BONUS + '닢' });
   tone(660, 0.3);
   tone(880, 0.5, 'sine', 0.19);
 }
 function shop() {
   if (scene !== 'lobby' || profile.hero < 0 || modal) return;
-  const rows = weapons
-    .map(
-      (weapon, i) =>
-        '<div class="row item">' +
-        shopIcon(i) +
-        '<div><b>' +
-        weapon.name +
-        '</b><small id="weaponInfo' +
-        i +
-        '"></small></div>' +
-        '<button id="weaponBuy' +
-        i +
-        '" data-buy="' +
-        i +
-        '"></button></div>',
-    )
-    .join('');
-  openPanel(
-    'shop',
-    '<div class="emporium"><div class="merchant" aria-hidden="true"></div>' +
-      '<div class="inventory"><div class="row shop-heading"><div><h2>종탑 아래 무기점</h2>' +
-      '<p class="wallet" id="shopWallet"></p></div><button data-close>돌아가기</button></div>' +
-      '<div class="stock">' +
-      rows +
-      '<div class="row item"><span class="shop-art star" aria-hidden="true">✦</span>' +
-      '<div><b id="levelOffer"></b><small id="levelInfo"></small></div>' +
-      '<button id="levelBuy" data-level></button></div></div></div></div>',
-  );
+  const weaponRows = weapons.map((weapon, i) =>
+    `<div class="row item">
+      ${shopIcon(i)}
+      <div><b>${weapon.name}</b><small id="weaponInfo${i}"></small></div>
+      <button id="weaponBuy${i}" data-buy="${i}"></button>
+    </div>`).join('');
+  const armorRows = armors.map((armor, i) =>
+    `<div class="row item armor-item">
+      ${armorIcon(i)}
+      <div><b>${armor.name}</b><small>방어 ${armor.guard} · 일회용</small><small id="armorInfo${i}"></small></div>
+      <button id="armorBuy${i}" data-armor="${i}"></button>
+    </div>`).join('');
+  openPanel('shop', `
+    <div class="emporium">
+      <div class="merchant" aria-hidden="true"></div>
+      <div class="inventory">
+        <div class="row shop-heading">
+          <div><h2>종탑 아래 상점</h2><p class="wallet" id="shopWallet" aria-live="polite"></p></div>
+          <button data-close>돌아가기</button>
+        </div>
+        <div class="shop-tabs" role="group" aria-label="상품 종류">
+          <button data-category="weapons" aria-pressed="true">무기</button>
+          <button data-category="level" aria-pressed="false">레벨업</button>
+          <button data-category="armor" aria-pressed="false">방어구</button>
+        </div>
+        <div class="stock" id="shopStock">
+          <section data-stock="weapons">${weaponRows}</section>
+          <section data-stock="level" hidden>
+            <div class="level-card">
+              <span class="level-star" aria-hidden="true">✦</span>
+              <b id="levelStats"></b><span id="nextHP"></span>
+            </div>
+            <div class="row item">
+              <span class="shop-art star" aria-hidden="true">✦</span>
+              <div><b id="levelOffer"></b><small id="levelInfo"></small></div>
+              <button id="levelBuy" data-level></button>
+            </div>
+          </section>
+          <section data-stock="armor" hidden>
+            ${armorRows}
+            <p class="armor-note">방어구는 한 번에 하나만 쓸 수 있어요. 로비에 다녀와도 남은 방어는 그대로예요. 다 쓰면 다시 살 수 있어요.</p>
+          </section>
+        </div>
+      </div>
+    </div>`);
+  updateShop();
+}
+function selectCategory(category) {
+  for (const button of $('panel').querySelectorAll('[data-category]'))
+    button.setAttribute('aria-pressed', String(button.dataset.category === category));
+  for (const section of $('shopStock').children)
+    section.hidden = section.dataset.stock !== category;
+  $('shopStock').scrollTop = 0;
+}
+function buyArmor(i) {
+  const item = armors[i];
+  if (!item || profile.guard > 0 || profile.coins < item.cost) return;
+  profile.coins -= item.cost;
+  profile.armor = i;
+  profile.guard = item.guard;
+  save();
+  tone(740);
   updateShop();
 }
 function updateShop() {
@@ -659,9 +722,22 @@ function updateShop() {
     button.textContent = equipped ? '장착 중' : owned ? '장착' : weapon.cost + '닢';
     button.disabled = equipped || locked || (!owned && profile.coins < weapon.cost);
   });
+  armors.forEach((item, i) => {
+    const active = profile.armor === i;
+    const button = $('armorBuy' + i);
+    button.className = active ? 'equipped' : '';
+    button.disabled = profile.guard > 0 || profile.coins < item.cost;
+    button.textContent = active ? '사용 중' : item.cost + '닢';
+    $('armorInfo' + i).textContent = active ? '남은 방어 ' + profile.guard + ' / ' + item.guard
+      : !profile.guard && button.disabled ? (item.cost - profile.coins) + '닢 부족' : '';
+  });
   const capped = profile.level >= MAX_LEVEL;
+  $('levelStats').textContent = 'Lv.' + profile.level + (capped ? '' : ' → Lv.' + (profile.level + 1));
+  $('nextHP').textContent = '최대 체력 ' + maxHP() + (capped ? '' : ' → ' + (maxHP() + HP_PER_LEVEL));
   $('levelOffer').textContent = capped ? '최고 레벨 달성' : '레벨 ' + (profile.level + 1) + ' 올리기';
-  $('levelInfo').textContent = capped ? '최대 체력 ' + maxHP() : '최대 체력 +1 · 레벨 ' + MAX_LEVEL + '까지';
+  $('levelInfo').textContent = capped
+    ? '최대 체력 ' + maxHP()
+    : '최대 체력 +' + HP_PER_LEVEL + ' · 레벨 ' + MAX_LEVEL + '까지';
   $('levelBuy').textContent = capped ? '최대' : levelCost().toLocaleString('ko-KR') + '닢';
   $('levelBuy').disabled = !canLevelUp();
 }
@@ -689,6 +765,8 @@ $('panel').onclick = (e) => {
     if (startOasis) enterStage(1);
     else warm(fieldAssets());
   }
+  if (modal === 'shop' && b.dataset.category) return selectCategory(b.dataset.category);
+  if (modal === 'shop' && b.dataset.armor !== undefined) buyArmor(+b.dataset.armor);
   if (b.dataset.buy !== undefined) {
     const i = +b.dataset.buy,
       w = weapons[i];
@@ -707,6 +785,7 @@ $('panel').onclick = (e) => {
     profile.coins -= levelCost();
     profile.level++;
     player.hp = maxHP();
+    player.regenElapsed = 0;
     save();
     tone(820);
     updateShop();
@@ -784,8 +863,11 @@ stick.oncontextmenu = (e) => e.preventDefault();
 window.addEventListener('resize', resetStick);
 bindControl(cv, 'Attack');
 for (const button of document.querySelectorAll('[data-key]')) bindControl(button, button.dataset.key);
+function preparingGate() {
+  return scene === 'gate' && gatePrep > 0;
+}
 function press(code) {
-  if (modal || player.respawn || !readyToPlay) return;
+  if (modal || player.respawn || !readyToPlay || preparingGate()) return;
   wake();
   if (code === 'Attack' && player.cool <= 0) attack();
   if (code === 'Space' && !keys.has(code)) jump = true;
@@ -843,7 +925,7 @@ function strikeChest(w) {
   tone(1320, 0.28, 'sine', 0.22);
 }
 function attack() {
-  if (player.respawn) return;
+  if (player.respawn || preparingGate()) return;
   const w = weapons[profile.weapon];
   player.cool = w.delay;
   player.swing = 0.2;
@@ -962,10 +1044,17 @@ function drawBolt(boss) {
 }
 
 function takeMonsterHit(monster) {
-  const damage = Math.min(player.hp, monster.power);
+  const blocked = Math.min(profile.guard, monster.power);
+  if (blocked) {
+    profile.guard -= blocked;
+    if (!profile.guard) profile.armor = -1;
+    save();
+    effect(player.x, player.y - 66, profile.guard ? '방어 −' + blocked : '방어구 소진', '#92ebff');
+  }
+  const damage = Math.min(player.hp, monster.power - blocked);
   player.hp -= damage;
   player.inv = 1.6;
-  effect(player.x, player.y - 44, '−' + damage, '#ffae89');
+  if (damage) effect(player.x, player.y - 44, '−' + damage, '#ffae89');
   tone(120, 0.15, 'triangle');
   if (player.hp === 0) beginRespawn(monster.kind);
 }
@@ -979,6 +1068,13 @@ function beginRespawn(cause) {
   showRespawn();
 }
 function showRespawn() {
+  if (scene === 'gate') {
+    notify('패배!', RESPAWN_SECONDS, {
+      kind: 'loss',
+      detail: Math.ceil(player.respawn.remaining) + '초 후 부활',
+    });
+    return;
+  }
   const reason = player.sinking ? '모래늪에 빠졌어요!' : '쓰러졌어요!';
   notify(reason + ' · ' + Math.ceil(player.respawn.remaining) + '초 후 부활', RESPAWN_SECONDS);
 }
@@ -994,7 +1090,7 @@ function advanceRespawn(dt) {
   if (scene === 'gate') {
     backHill('전장에서 다시 출발해요. 모은 은화는 그대로예요.');
   } else {
-    resetPlayer(150);
+    resetPlayer(FIELD_SPAWN_X);
     cam = 0;
     if (wait.cause === 'pit') notify('다시 출발해요! 늪 앞에서 점프하세요.', 3.6);
     else if (wait.cause === 'guardian') notify('회복했어요. 보스의 파동과 원거리 공격은 점프로 피하세요.');
@@ -1002,6 +1098,15 @@ function advanceRespawn(dt) {
   }
   window.FiveRak?.play?.start(profile.stage, true);
   offerRecord();
+}
+function regenerateHP(dt) {
+  const limit = maxHP();
+  if (player.hp >= limit) return;
+  // Use active play time. Further hits don't restart the interval.
+  player.regenElapsed += dt;
+  if (player.regenElapsed + 1e-8 < REGEN_SECONDS) return;
+  player.hp++;
+  player.regenElapsed = player.hp === limit ? 0 : Math.max(0, player.regenElapsed - REGEN_SECONDS);
 }
 function step(dt) {
   if (modal) return;
@@ -1011,6 +1116,27 @@ function step(dt) {
     advanceRespawn(dt);
     return;
   }
+  if (scene === 'gate') {
+    // Only active combat counts. Carry any fraction past the countdown into combat.
+    if (gatePrep > 0) {
+      const waiting = Math.min(gatePrep, dt);
+      gatePrep -= waiting;
+      dt -= waiting;
+      if (gatePrep < 1e-8) gatePrep = 0;
+      if (dt < 1e-8) return;
+    }
+    // A final kill before the deadline wins even during the wave transition.
+    if (wave === 3 && !monsters.length) {
+      rewardWin();
+      return;
+    }
+    gateTime = Math.max(0, gateTime - dt);
+    if (gateTime < 1e-8) {
+      backHill('제한시간 종료!', { kind: 'timeout' });
+      return;
+    }
+  }
+  regenerateHP(dt);
   const p = player,
     left = keys.has('ArrowLeft') || keys.has('KeyA'),
     right = keys.has('ArrowRight') || keys.has('KeyD'),
@@ -1063,7 +1189,8 @@ function step(dt) {
     } else if (m.kind === 'guardian') {
       const firing = updateBolt(m, dt);
       if (p.respawn) return;
-      if (firing) speed = 0;
+      // Keep facing the same way when a chase step could cross the hero.
+      if (firing || Math.abs(p.x - m.x) < 2) speed = 0;
       else if (Math.abs(p.x - m.x) < 350) {
         m.dir = Math.sign(p.x - m.x) || 1;
         speed = region().guardian.speed;
@@ -1117,10 +1244,7 @@ function step(dt) {
     }
   } else if (scene === 'gate' && !monsters.length) {
     roundGap += dt;
-    if (roundGap > 0.9) {
-      if (wave < 3) addWave();
-      else rewardWin();
-    }
+    if (wave < 3 && roundGap > 0.9) addWave();
   }
   for (const e of effects) {
     e.life -= dt;
